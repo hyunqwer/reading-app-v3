@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Getting Ready to Read (Step Mode)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #eef4fb;
+      font-family: 'Arial', sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── 상단 헤더 ── */
+    .header-bar {
+      flex-shrink: 0;
+      height: 52px;
+      background: linear-gradient(135deg, #1565c0, #1e88e5);
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+      opacity: 0;
+      animation: fadeDown 0.6s ease 0.2s forwards;
+    }
+    .header-title {
+      color: #fff;
+      font-size: 1.22rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    /* ── 메인 2컬럼 ── */
+    .main-content {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      padding: 16px 28px;
+      gap: 28px;
+      min-height: 0;
+    }
+
+    /* ── 왼쪽: 이미지 ── */
+    .left-panel {
+      flex: 0 0 38%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 8px 6px 8px;
+      opacity: 0;
+      transform: translateX(-40px);
+      animation: slideInLeft 0.7s cubic-bezier(0.22,1,0.36,1) 0.4s forwards;
+      min-height: 0;
+    }
+    .balloon-img {
+      width: 92%;
+      height: 92%;
+      max-height: calc(100vh - 100px);
+      object-fit: contain;
+      border-radius: 16px;
+      box-shadow: 0 6px 28px rgba(0,0,0,0.16);
+      filter: brightness(1.08) contrast(1.08) saturate(1.18);
+    }
+    .img-caption {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: #5a7fa0;
+      font-style: italic;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    /* ── 오른쪽: 질문 패널 ── */
+    .right-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 20px 0;
+      gap: 14px;
+      opacity: 0;
+      transform: translateX(40px);
+      animation: slideInRight 0.7s cubic-bezier(0.22,1,0.36,1) 0.55s forwards;
+      min-height: 0;
+    }
+
+    /* ── 지시문 ── */
+    .instruction-row {
+      background: #d6eaff;
+      border-left: 5px solid #1e88e5;
+      border-radius: 10px;
+      padding: 12px 14px 12px 16px;
+      flex-shrink: 0;
+    }
+    .instruction-text {
+      font-size: 1.33rem;
+      font-weight: 700;
+      color: #0d3b6e;
+      line-height: 1.4;
+    }
+    .instruction-kr {
+      font-size: 0.9rem;
+      color: #1565c0;
+      margin-top: 5px;
+      line-height: 1.6;
+      font-family: 'Arial', sans-serif;
+    }
+
+    /* ── 진행 점(step dots) ── */
+    .step-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .step-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #c7dcf2;
+      transition: transform 0.25s, background 0.25s;
+    }
+    .step-dot.active { background: #1e88e5; transform: scale(1.4); }
+    .step-dot.done   { background: #66bb6a; }
+
+    /* ── 스텝 무대 ── */
+    .step-stage {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .step-card {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .step-card.active {
+      display: flex;
+      animation: stepIn 0.4s cubic-bezier(0.22,1,0.36,1);
+    }
+
+    /* ── 질문 상자(축소된 카드) ── */
+    .step-card-inner {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.1);
+      border: 2px solid transparent;
+      transition: border-color 0.25s;
+      width: 96%;
+      max-width: 720px;
+      max-height: 92%;
+      overflow-y: auto;
+      padding: 26px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+    .step-card-inner.answered-locked { border-color: #66bb6a; }
+
+    /* ── 질문 스피커 아이콘 ── */
+    .q-speaker-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: #fff;
+      border: none;
+      cursor: not-allowed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+      position: relative;
+      opacity: 0;
+      transform: scale(0.7);
+      transition: opacity 0.35s, transform 0.35s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.15s;
+    }
+    .q-speaker-btn.appear { opacity: 1; transform: scale(1); }
+    .q-speaker-btn svg { width: 24px; height: 24px; }
+    .q-speaker-btn .pulse-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: rgba(30,136,229,0.35);
+      display: none;
+      pointer-events: none;
+    }
+    .q-speaker-btn:not(.locked) { cursor: pointer; }
+    .q-speaker-btn:not(.locked):hover { transform: scale(1.1); }
+    .q-speaker-btn.ready { animation: speakerInviteBlink 1s ease-in-out infinite; }
+    .q-speaker-btn.playing { background: #1e88e5; }
+    .q-speaker-btn.playing svg path,
+    .q-speaker-btn.playing svg circle { fill: #fff !important; stroke: #fff !important; }
+    .q-speaker-btn.playing .pulse-ring { display: block; animation: pulseRing 1s ease-out infinite; }
+
+    @keyframes speakerInviteBlink {
+      0%, 100% { box-shadow: 0 3px 10px rgba(0,0,0,0.18); background: #fff; }
+      50%      { box-shadow: 0 3px 20px rgba(30,136,229,0.85); background: #eaf4ff; }
+    }
+    @keyframes pulseRing {
+      0%   { transform: scale(1);   opacity: 0.7; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+
+    /* ── 질문 텍스트 라인 ── */
+    .q-line {
+      font-size: 1.28rem;
+      font-weight: 700;
+      color: #1a3a5c;
+      line-height: 1.4;
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    .q-line.appear { animation: lineIn 0.4s ease forwards; }
+    .q-badge { color: #1e88e5; font-weight: 800; margin-right: 3px; }
+    @keyframes lineIn { to { opacity: 1; transform: translateY(0); } }
+
+    /* ── 답변 영역(보기 / 입력) ── */
+    .answer-area {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .answer-area.show { animation: bubbleIn 0.35s cubic-bezier(0.34,1.56,0.64,1); }
+
+    /* ── 보기 버튼 ── */
+    .options {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: nowrap;
+      width: 100%;
+    }
+    .opt-btn {
+      padding: 8px 18px;
+      border: 2px solid #90caf9;
+      background: #f0f8ff;
+      border-radius: 22px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #1565c0;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s;
+    }
+    .options.locked .opt-btn { pointer-events: none; }
+    .opt-btn:hover    { background: #bbdefb; border-color: #1e88e5; transform: translateY(-2px); }
+    .opt-btn.selected {
+      background: #1e88e5;
+      border-color: #1565c0;
+      color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 3px 10px rgba(30,136,229,0.35);
+    }
+    .opt-btn:not(.selected).faded { opacity: 0.5; }
+
+    /* ── Q3 타이핑 ── */
+    .q3-sentence {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: 6px;
+      font-size: 1.1rem;
+      color: #1a3a5c;
+      font-weight: 600;
+    }
+    .travel-input {
+      border: none;
+      border-bottom: 2.5px solid #1e88e5;
+      background: transparent;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #1565c0;
+      width: 140px;
+      padding: 1px 5px;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: 'Arial', sans-serif;
+    }
+    .travel-input:focus        { border-bottom-color: #ff8c00; }
+    .travel-input::placeholder { color: #aac4dc; font-weight: 400; }
+    .travel-input:disabled     { color: #607d8b; border-bottom-color: #90a4ae; }
+
+    .confirm-btn {
+      padding: 7px 16px;
+      border: none;
+      border-radius: 20px;
+      background: #cfd8dc;
+      color: #78909c;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: not-allowed;
+      transition: all 0.2s;
+      font-family: 'Arial', sans-serif;
+    }
+    .confirm-btn.enabled {
+      background: #1e88e5;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(30,136,229,0.35);
+    }
+    .confirm-btn.enabled:hover { transform: translateY(-2px); }
+
+    /* ── 캐릭터 + 말풍선(답변 후 아래에 등장) ── */
+    .char-reveal {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .char-reveal.show { animation: bubbleIn 0.35s cubic-bezier(0.34,1.56,0.64,1); }
+
+    .character {
+      width: 78px;
+      height: 78px;
+      position: relative;
+      animation: charIdle 2.4s ease-in-out infinite;
+      cursor: default;
+    }
+    .character.can-replay { cursor: pointer; }
+    .char-face {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      position: relative;
+      background: radial-gradient(circle at 34% 28%, #fffbe8, #ffd35c 75%);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.18), inset 0 -6px 10px rgba(0,0,0,0.06);
+    }
+    .char-tuft {
+      position: absolute;
+      top: -8px; left: 50%;
+      transform: translateX(-50%);
+      width: 6px; height: 13px;
+      background: #ffd35c;
+      border-radius: 50% 50% 0 0;
+    }
+    .char-eye {
+      position: absolute;
+      width: 8px; height: 8px;
+      background: #3a2c14;
+      border-radius: 50%;
+      top: 40%;
+    }
+    .char-eye.l { left: 30%; }
+    .char-eye.r { right: 30%; }
+    .char-cheek {
+      position: absolute;
+      width: 12px; height: 7px;
+      background: #ff98a8;
+      border-radius: 50%;
+      opacity: 0.65;
+      top: 56%;
+    }
+    .char-cheek.l { left: 15%; }
+    .char-cheek.r { right: 15%; }
+    .char-mouth {
+      position: absolute;
+      left: 50%; top: 60%;
+      transform: translateX(-50%);
+      width: 14px; height: 6px;
+      background: #c9631b;
+      border-radius: 0 0 8px 8px;
+      transition: height 0.1s, border-radius 0.1s;
+    }
+
+    @keyframes charIdle {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-6px); }
+    }
+    @keyframes charBlinkPulse {
+      0%, 100% { box-shadow: 0 6px 16px rgba(0,0,0,0.18), inset 0 -6px 10px rgba(0,0,0,0.06); }
+      50%      { box-shadow: 0 6px 26px rgba(255,180,50,0.95), inset 0 -6px 10px rgba(0,0,0,0.06); }
+    }
+    .character.blinking .char-face { animation: charBlinkPulse 0.5s ease-in-out 4; }
+    @keyframes eyeSquint {
+      0%, 100% { transform: scaleY(1); }
+      50%      { transform: scaleY(0.15); }
+    }
+    .character.blinking .char-eye { animation: eyeSquint 0.5s ease-in-out 4; }
+    @keyframes mouthTalk {
+      0%, 100% { height: 6px;  border-radius: 0 0 8px 8px; }
+      50%      { height: 13px; border-radius: 7px; }
+    }
+    .character.talking .char-mouth { animation: mouthTalk 0.26s ease-in-out infinite; }
+    .character.pretalk .char-mouth { animation: mouthTalk 0.26s ease-in-out 8; }
+    @keyframes charAttractGlow {
+      0%, 100% { box-shadow: 0 6px 16px rgba(0,0,0,0.18), inset 0 -6px 10px rgba(0,0,0,0.06); }
+      50%      { box-shadow: 0 6px 22px rgba(30,136,229,0.55), inset 0 -6px 10px rgba(0,0,0,0.06); }
+    }
+    .character.attract .char-face { animation: charAttractGlow 1.8s ease-in-out infinite; }
+
+    /* ── 설명 말풍선(캐릭터 아래, 위쪽을 향한 꼬리) ── */
+    .explain-bubble {
+      background: #eef7ff;
+      border: 2px solid #90caf9;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 0.94rem;
+      color: #0d3b6e;
+      line-height: 1.5;
+      position: relative;
+    }
+    .explain-bubble::before {
+      content: '';
+      position: absolute; top: -9px; left: 50%;
+      transform: translateX(-50%);
+      width: 0; height: 0;
+      border-left: 8px solid transparent; border-right: 8px solid transparent;
+      border-bottom: 9px solid #90caf9;
+    }
+    .explain-bubble::after {
+      content: '';
+      position: absolute; top: -6.4px; left: 50%;
+      transform: translateX(-50%);
+      width: 0; height: 0;
+      border-left: 8px solid transparent; border-right: 8px solid transparent;
+      border-bottom: 9px solid #eef7ff;
+    }
+    @keyframes bubbleIn {
+      from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ── 다음 질문 버튼(스텝 내) ── */
+    .step-next-btn {
+      margin-top: 2px;
+      background: linear-gradient(135deg, #1565c0, #1e88e5);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: 'Arial', sans-serif;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(30,136,229,0.35);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.35s, transform 0.35s, box-shadow 0.18s;
+    }
+    .step-next-btn.show { display: inline-flex; opacity: 1; transform: translateY(0); }
+    .step-next-btn:hover  { box-shadow: 0 6px 18px rgba(30,136,229,0.5); }
+    .step-next-btn:active { transform: scale(0.97); }
+
+    /* ── 다음 페이지 화살표 버튼 (우하단) ── */
+    .next-btn {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: linear-gradient(135deg, #1565c0, #1e88e5);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 22px 13px 18px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-family: 'Arial', sans-serif;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 6px 20px rgba(30,136,229,0.45);
+      opacity: 0;
+      transform: translateY(16px) scale(0.92);
+      transition: opacity 0.45s cubic-bezier(0.22,1,0.36,1),
+                  transform 0.45s cubic-bezier(0.22,1,0.36,1),
+                  box-shadow 0.18s;
+      pointer-events: none;
+      z-index: 50;
+      letter-spacing: 0.04em;
+    }
+    .next-btn.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: all;
+    }
+    .next-btn:hover { box-shadow: 0 8px 26px rgba(30,136,229,0.6); transform: translateY(-2px) scale(1.03); }
+    .next-btn:active { transform: scale(0.97); }
+    .next-btn .arrow-icon {
+      width: 26px;
+      height: 26px;
+      background: rgba(255,255,255,0.22);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+
+    /* ── 키프레임 ── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideInLeft  { to { opacity: 1; transform: translateX(0); } }
+    @keyframes slideInRight { to { opacity: 1; transform: translateX(0); } }
+    @keyframes stepIn {
+      from { opacity: 0; transform: translateX(24px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 헤더 -->
+  <div class="header-bar">
+    <span class="header-title">Getting Ready to Read</span>
+  </div>
+
+  <!-- 메인 2컬럼 -->
+  <div class="main-content">
+
+    <!-- 왼쪽: 이미지 -->
+    <div class="left-panel">
+      <img src="hot_balloon.jpeg" alt="Hot Air Balloon" class="balloon-img">
+      <p class="img-caption">Hot Air Balloon</p>
+    </div>
+
+    <!-- 오른쪽: 질문 -->
+    <div class="right-panel">
+
+      <!-- 지시문 -->
+      <div class="instruction-row">
+        <div class="instruction-text">Look at the picture and answer the questions.</div>
+        <div class="instruction-kr">그림을 보고, 질문에 답해 보세요.<br>스피커를 눌러 문제를 듣고, 답을 골라 보세요!</div>
+      </div>
+
+      <!-- 진행 점 -->
+      <div class="step-dots">
+        <div class="step-dot active" id="dot1"></div>
+        <div class="step-dot" id="dot2"></div>
+        <div class="step-dot" id="dot3"></div>
+      </div>
+
+      <!-- 스텝 무대 -->
+      <div class="step-stage">
+
+        <!-- STEP 1 -->
+        <div class="step-card active" id="step1">
+          <div class="step-card-inner" id="stepInner1">
+
+            <button class="q-speaker-btn locked" id="qSpeaker1" onclick="playQuestionAudio(1)">
+              <div class="pulse-ring"></div>
+              <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 9v6h4l5 5V4L8 9H4z" fill="#1e88e5"/>
+                <path d="M16.3 8.7a5 5 0 010 6.6" stroke="#1e88e5" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                <path d="M19 6.2a8 8 0 010 11.6" stroke="#1e88e5" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.55"/>
+              </svg>
+            </button>
+            <div class="q-line" id="qLine1"><span class="q-badge">Q1.</span>What is this called?</div>
+
+            <div class="answer-area" id="opts1">
+              <div class="options">
+                <button class="opt-btn" onclick="selectChoice(this,1)">hot air balloon</button>
+                <button class="opt-btn" onclick="selectChoice(this,1)">parachute</button>
+                <button class="opt-btn" onclick="selectChoice(this,1)">airship</button>
+              </div>
+            </div>
+
+            <div class="char-reveal" id="charReveal1">
+              <div class="character" id="char1" onclick="replayExplain(1)">
+                <div class="char-face">
+                  <div class="char-tuft"></div>
+                  <div class="char-eye l"></div>
+                  <div class="char-eye r"></div>
+                  <div class="char-cheek l"></div>
+                  <div class="char-cheek r"></div>
+                  <div class="char-mouth"></div>
+                </div>
+              </div>
+              <div class="explain-bubble" id="explain1">왼쪽 그림은 hot air balloon. 우리말로는 열기구라고 해. 거대한 풍선에 열을 가해서 하늘로 띄워 보내는 기구지.</div>
+            </div>
+
+            <button class="step-next-btn" id="stepNext1" onclick="goToStep(2)">
+              <span>다음 질문</span><span>→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="step-card" id="step2">
+          <div class="step-card-inner" id="stepInner2">
+
+            <button class="q-speaker-btn locked" id="qSpeaker2" onclick="playQuestionAudio(2)">
+              <div class="pulse-ring"></div>
+              <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 9v6h4l5 5V4L8 9H4z" fill="#1e88e5"/>
+                <path d="M16.3 8.7a5 5 0 010 6.6" stroke="#1e88e5" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                <path d="M19 6.2a8 8 0 010 11.6" stroke="#1e88e5" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.55"/>
+              </svg>
+            </button>
+            <div class="q-line" id="qLine2"><span class="q-badge">Q2.</span>Have you ever ridden this?</div>
+
+            <div class="answer-area" id="opts2">
+              <div class="options">
+                <button class="opt-btn" onclick="selectChoice(this,2)">No</button>
+                <button class="opt-btn" onclick="selectChoice(this,2)">Yes</button>
+              </div>
+            </div>
+
+            <div class="char-reveal" id="charReveal2">
+              <div class="character" id="char2" onclick="replayExplain(2)">
+                <div class="char-face">
+                  <div class="char-tuft"></div>
+                  <div class="char-eye l"></div>
+                  <div class="char-eye r"></div>
+                  <div class="char-cheek l"></div>
+                  <div class="char-cheek r"></div>
+                  <div class="char-mouth"></div>
+                </div>
+              </div>
+              <div class="explain-bubble" id="explain2">열기구에 타본 적 있어? 난 아쉽지만 한 번도 없어~.</div>
+            </div>
+
+            <button class="step-next-btn" id="stepNext2" onclick="goToStep(3)">
+              <span>다음 질문</span><span>→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div class="step-card" id="step3">
+          <div class="step-card-inner" id="stepInner3">
+
+            <button class="q-speaker-btn locked" id="qSpeaker3" onclick="playQuestionAudio(3)">
+              <div class="pulse-ring"></div>
+              <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 9v6h4l5 5V4L8 9H4z" fill="#1e88e5"/>
+                <path d="M16.3 8.7a5 5 0 010 6.6" stroke="#1e88e5" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                <path d="M19 6.2a8 8 0 010 11.6" stroke="#1e88e5" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.55"/>
+              </svg>
+            </button>
+            <div class="q-line" id="qLine3"><span class="q-badge">Q3.</span>Where do you want to travel in it?</div>
+
+            <div class="answer-area" id="opts3">
+              <div class="q3-sentence">
+                <span>I want to travel</span>
+                <input type="text" class="travel-input" id="travelInput"
+                       placeholder="type here..." maxlength="40"
+                       oninput="onTravelInput()" onkeydown="onTravelKeydown(event)">
+                <span>in it.</span>
+                <button class="confirm-btn" id="confirmBtn" onclick="confirmTravel()" disabled>확인 ✓</button>
+              </div>
+            </div>
+
+            <div class="char-reveal" id="charReveal3">
+              <div class="character" id="char3" onclick="replayExplain(3)">
+                <div class="char-face">
+                  <div class="char-tuft"></div>
+                  <div class="char-eye l"></div>
+                  <div class="char-eye r"></div>
+                  <div class="char-cheek l"></div>
+                  <div class="char-cheek r"></div>
+                  <div class="char-mouth"></div>
+                </div>
+              </div>
+              <div class="explain-bubble" id="explain3">열기구를 타고 어디를 여행하고 싶어? 난 하와이~!!</div>
+            </div>
+
+          </div>
+        </div>
+
+      </div><!-- /step-stage -->
+
+    </div><!-- /right-panel -->
+  </div><!-- /main-content -->
+
+  <!-- 다음 페이지 화살표 버튼 -->
+  <button class="next-btn" id="nextBtn" onclick="goNext()">
+    <span>NEXT</span>
+    <span class="arrow-icon">→</span>
+  </button>
+
+  <script>
+    // ── Web Audio ──
+    const AC = window.AudioContext || window.webkitAudioContext;
+    let ac = null;
+    function getAC() { if (!ac) ac = new AC(); return ac; }
+
+    // ── Get Ready.mp3 미리 생성 ──
+    const readyAudio = new Audio('Get Ready.mp3');
+    // ── Q3 말풍선 등장 후 재생되는 GR.mp3 ──
+    const grAudio = new Audio('GR.mp3');
+    // 음성이 모두 끝난 뒤에만 첫 번째 문제가 나타남
+    readyAudio.addEventListener('ended', () => runStepIntro(1));
+
+    // 01_Title.html의 NEXT 클릭으로 넘어온 뒤 1초 후 Get Ready 음성 재생
+    let introStarted = false;
+    function startIntro() {
+      if (introStarted) return;
+      introStarted = true;
+      const a = getAC();
+      a.resume().then(() => {
+        readyAudio.currentTime = 0;
+        readyAudio.play().catch(e => { console.warn('Audio play error:', e); runStepIntro(1); });
+      }).catch(e => { console.warn('AudioContext error:', e); runStepIntro(1); });
+    }
+    window.addEventListener('load', () => { setTimeout(startIntro, 1000); });
+
+    function playTone(freq, vol, dur, delay = 0) {
+      const a = getAC(), t = a.currentTime + delay;
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(a.destination);
+      o.start(t); o.stop(t + dur);
+    }
+    function playSelect()   { playTone(880, 0.15, 0.22); }
+    function playTypeDone() { [523, 659, 784].forEach((f, i) => playTone(f, 0.13, 0.28, i * 0.1)); }
+
+    // ── 캐릭터 아이콘이 나타날 때 "뾰롱" 효과음 ──
+    function playPop() {
+      const a = getAC(), t = a.currentTime;
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(700, t);
+      o.frequency.exponentialRampToValueAtTime(1900, t + 0.14);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.26, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      o.connect(g); g.connect(a.destination);
+      o.start(t); o.stop(t + 0.24);
+
+      const o2 = a.createOscillator(), g2 = a.createGain();
+      o2.type = 'sine';
+      o2.frequency.setValueAtTime(1400, t + 0.05);
+      o2.frequency.exponentialRampToValueAtTime(2600, t + 0.16);
+      g2.gain.setValueAtTime(0.0001, t + 0.05);
+      g2.gain.linearRampToValueAtTime(0.14, t + 0.07);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      o2.connect(g2); g2.connect(a.destination);
+      o2.start(t + 0.05); o2.stop(t + 0.28);
+    }
+
+    // ── 영어 음성(질문 읽기) ──
+    let englishVoice = null;
+    function pickEnglishVoice() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      englishVoice = voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang && v.lang.startsWith('en')) || null;
+    }
+    function speakEnglish(text, onEnd) {
+      if (!('speechSynthesis' in window)) {
+        setTimeout(onEnd, Math.min(6000, 1200 + text.length * 70));
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utt = new SpeechSynthesisUtterance(text);
+      utt.lang = 'en-US';
+      if (englishVoice) utt.voice = englishVoice;
+      utt.rate = 0.9;
+      utt.onend = onEnd;
+      utt.onerror = onEnd;
+      window.speechSynthesis.speak(utt);
+    }
+
+    if ('speechSynthesis' in window) {
+      pickEnglishVoice();
+      window.speechSynthesis.onvoiceschanged = pickEnglishVoice;
+    }
+
+    // ── 캐릭터 설명 노출 시간(한글 음성 없이, 글자 수 기준으로 추정) ──
+    function explainDisplayDuration(text) {
+      return Math.max(1800, Math.min(6000, text.length * 90));
+    }
+
+    // ── 질문별 영어 원문 ──
+    const QUESTION_TEXT = {
+      1: 'What is this called?',
+      2: 'Have you ever ridden this?',
+      3: 'Where do you want to travel in it?'
+    };
+
+    // ── 상태 ──
+    const TOTAL_STEPS   = 3;
+    let currentStep     = 1;
+    const audioPlayed   = { 1: false, 2: false, 3: false }; // 스피커 음원 재생 여부(보기 최초 등장 트리거)
+    const locked        = { 1: false, 2: false, 3: false }; // 답변 확정 여부
+    const narrated       = { 1: false, 2: false, 3: false }; // 캐릭터 설명 완료 여부
+
+    const nextBtn = document.getElementById('nextBtn');
+
+    function updateDots() {
+      for (let i = 1; i <= TOTAL_STEPS; i++) {
+        const dot = document.getElementById('dot' + i);
+        dot.classList.remove('active', 'done');
+        if (i < currentStep) dot.classList.add('done');
+        else if (i === currentStep) dot.classList.add('active');
+      }
+    }
+
+    // ── 스텝 시작: 스피커 아이콘 → 질문 텍스트 순서로 등장 ──
+    function runStepIntro(step) {
+      const speaker = document.getElementById('qSpeaker' + step);
+      const qLine   = document.getElementById('qLine' + step);
+      speaker.classList.add('appear');
+      setTimeout(() => {
+        qLine.classList.add('appear');
+        setTimeout(() => {
+          speaker.classList.remove('locked');
+          speaker.classList.add('ready');
+        }, 300);
+      }, 300);
+    }
+
+    // ── 스피커 클릭 → 영어 음원 재생 → 끝나면 보기 등장 ──
+    function playQuestionAudio(step) {
+      const speaker = document.getElementById('qSpeaker' + step);
+      if (speaker.classList.contains('locked')) return;
+      speaker.classList.remove('ready');
+      speaker.classList.add('playing');
+      speakEnglish(QUESTION_TEXT[step], () => {
+        speaker.classList.remove('playing');
+        if (!audioPlayed[step]) {
+          audioPlayed[step] = true;
+          revealAnswerArea(step);
+        }
+      });
+    }
+
+    function revealAnswerArea(step) {
+      const area = document.getElementById('opts' + step);
+      area.style.display = 'flex';
+      setTimeout(() => area.classList.add('show'), 20);
+    }
+
+    // ── 객관식 선택 ──
+    function selectChoice(btn, step) {
+      if (locked[step]) return;
+      const group = btn.parentElement;
+      group.querySelectorAll('.opt-btn').forEach(b => {
+        b.classList.remove('selected');
+        if (b !== btn) b.classList.add('faded'); else b.classList.remove('faded');
+      });
+      btn.classList.add('selected');
+      locked[step] = true;
+      group.classList.add('locked');
+      playSelect();
+      setTimeout(() => revealCharacterAndExplain(step), 1000);
+    }
+
+    // ── Q3 타이핑 ──
+    function onTravelInput() {
+      if (locked[3]) return;
+      const v = document.getElementById('travelInput').value.trim();
+      document.getElementById('confirmBtn').classList.toggle('enabled', v.length >= 2);
+      document.getElementById('confirmBtn').disabled = v.length < 2;
+    }
+    function onTravelKeydown(e) {
+      if (e.key === 'Enter') confirmTravel();
+    }
+    function confirmTravel() {
+      if (locked[3]) return;
+      const input = document.getElementById('travelInput');
+      const v = input.value.trim();
+      if (v.length < 2) return;
+      locked[3] = true;
+      input.disabled = true;
+      const confirmBtn = document.getElementById('confirmBtn');
+      confirmBtn.disabled = true;
+      confirmBtn.style.display = 'none';
+      playTypeDone();
+      setTimeout(() => revealCharacterAndExplain(3), 1000);
+    }
+
+    // ── 답변 1초 후: 캐릭터+말풍선 등장 → 깜박임 → 한국어 설명 ──
+    function revealCharacterAndExplain(step) {
+      const cardInner = document.getElementById('stepInner' + step);
+      const wrap    = document.getElementById('charReveal' + step);
+      const charEl  = document.getElementById('char' + step);
+      const bubble  = document.getElementById('explain' + step);
+
+      cardInner.classList.add('answered-locked');
+      wrap.style.display = 'flex';
+      setTimeout(() => wrap.classList.add('show'), 20);
+      playPop();
+
+      // Q3: 말풍선이 나오면 캐릭터가 입을 벌리는 동작을 하고, 그 동작이 멈추자마자 GR.mp3 재생
+      if (step === 3) {
+        const mouthEl = charEl.querySelector('.char-mouth');
+        charEl.classList.add('pretalk');
+        const onPretalkDone = () => {
+          mouthEl.removeEventListener('animationend', onPretalkDone);
+          charEl.classList.remove('pretalk');
+          charEl.classList.add('talking');
+          grAudio.currentTime = 0;
+          grAudio.play().catch(e => {
+            console.warn('GR.mp3 play error:', e);
+            finishGrPlayback();
+          });
+        };
+        mouthEl.addEventListener('animationend', onPretalkDone);
+        return;
+      }
+
+      charEl.classList.add('blinking');
+      setTimeout(() => {
+        charEl.classList.remove('blinking');
+        charEl.classList.add('talking');
+        setTimeout(() => {
+          charEl.classList.remove('talking');
+          charEl.classList.add('attract', 'can-replay');
+          narrated[step] = true;
+          onExplainDone(step);
+        }, explainDisplayDuration(bubble.textContent.trim()));
+      }, 2050);
+    }
+
+    // ── GR.mp3 재생 종료 처리(최초 재생, 다시 듣기 공통) ──
+    function finishGrPlayback() {
+      const charEl = document.getElementById('char3');
+      charEl.classList.remove('talking');
+      charEl.classList.add('attract', 'can-replay');
+      narrated[3] = true;
+      onExplainDone(3);
+    }
+    grAudio.addEventListener('ended', finishGrPlayback);
+
+    function onExplainDone(step) {
+      if (step < TOTAL_STEPS) {
+        document.getElementById('stepNext' + step).classList.add('show');
+      } else {
+        nextBtn.classList.add('show');
+      }
+    }
+
+    // ── 캐릭터 클릭 시 다시 듣기 ──
+    function replayExplain(step) {
+      if (!narrated[step]) return;
+      const charEl = document.getElementById('char' + step);
+      const bubble = document.getElementById('explain' + step);
+      charEl.classList.remove('attract');
+
+      if (step === 3) {
+        charEl.classList.add('talking');
+        grAudio.currentTime = 0;
+        grAudio.play().catch(e => {
+          console.warn('GR.mp3 play error:', e);
+          charEl.classList.remove('talking');
+          charEl.classList.add('attract');
+        });
+        return;
+      }
+
+      charEl.classList.add('blinking');
+      setTimeout(() => {
+        charEl.classList.remove('blinking');
+        charEl.classList.add('talking');
+        setTimeout(() => {
+          charEl.classList.remove('talking');
+          charEl.classList.add('attract');
+        }, explainDisplayDuration(bubble.textContent.trim()));
+      }, 2050);
+    }
+
+    // ── 스텝 이동 ──
+    function goToStep(step) {
+      document.getElementById('step' + currentStep).classList.remove('active');
+      currentStep = step;
+      document.getElementById('step' + currentStep).classList.add('active');
+      updateDots();
+      runStepIntro(step);
+    }
+
+    // ── 다음 페이지 이동 ──
+    function goNext() {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      grAudio.pause();
+      document.body.style.transition = 'opacity 0.7s ease';
+      document.body.style.opacity = '0';
+      setTimeout(() => {
+        window.location.href = '03_Video.html';
+      }, 700);
+    }
+  </script>
+
+</body>
+</html>

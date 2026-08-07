@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>08 Language Focus</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #eef2f7; min-height: 100vh; }
+
+/* ── Navigation ── */
+.top-nav {
+  display: flex; background: #1e2d40; padding: 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  align-items: center; justify-content: center; min-height: 50px;
+}
+.nav-title { color: #fff; font-size: 1.22rem; font-weight: bold; font-family: 'Georgia', serif; letter-spacing: 0.12em; text-transform: uppercase; }
+
+/* ── Page ── */
+.page { padding: 24px 24px 40px; }
+
+/* ── Instruction ── */
+.instruction-box {
+  margin-bottom: 20px;
+  background: #1e2d40;
+  border-left: 5px solid rgba(255,200,60,0.65);
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+.instruction-en { font-size: 1.2rem; color: #fff; font-weight: 700; line-height: 1.4; }
+.instruction-ko { font-size: 0.9rem; color: rgba(200,220,255,0.75); font-weight: 400; margin-top: 5px; }
+
+/* ══════════════════════════════
+   TWO-COLUMN LAYOUT
+══════════════════════════════ */
+.two-col {
+  display: flex; gap: 20px; align-items: flex-start;
+  justify-content: center;
+}
+.two-col.split { justify-content: flex-start; }
+.col-left  { flex: 1; min-width: 0; max-width: 700px; transition: max-width 0.4s ease; }
+.two-col.split .col-left { max-width: none; }
+.col-right {
+  flex: 1.1; min-width: 0; display: none;
+  background: #fff; border-radius: 14px;
+  border: 1px solid #d0dce8; overflow: hidden;
+  min-height: 200px;
+}
+.col-right.visible { display: block; }
+
+/* ── Grammar Box ── */
+.grammar-box {
+  background: #fff; border-radius: 14px;
+  border: 1px solid #d0dce8; padding: 20px 26px;
+  margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.grammar-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.grammar-title-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.grammar-title { font-size: 20px; font-weight: 800; color: #1e2d40; font-family: 'Georgia', serif; }
+.grammar-subtitle {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.5px; color: #fff;
+  background: #16a085; border-radius: 10px; padding: 2px 12px;
+}
+.speaker-btn {
+  font-size: 22px; cursor: pointer; background: none; border: none; padding: 0; line-height: 1;
+  flex-shrink: 0; animation: speakerBlink 1.1s ease-in-out infinite; transition: transform 0.2s;
+}
+.speaker-btn:hover { transform: scale(1.15); }
+.speaker-btn.played { animation: none; opacity: 0.55; }
+@keyframes speakerBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+.review-instr-popup {
+  font-size: 15px; font-weight: 700; color: #7d4a00;
+  background: #fff8e6; border: 1px solid #f0c050; border-radius: 10px;
+  text-align: center;
+  max-height: 0; opacity: 0; overflow: hidden;
+  padding: 0 22px; margin: 0;
+  transform: translateY(-6px);
+  transition: max-height 0.3s ease, opacity 0.3s ease, padding 0.3s ease, margin 0.3s ease, transform 0.3s ease;
+}
+.review-instr-popup.show {
+  max-height: 60px; opacity: 1;
+  padding: 10px 22px; margin: 14px 0 0;
+  transform: translateY(0);
+}
+
+.grammar-body { display: none; }
+.grammar-body.show { display: block; animation: slideDown 0.35s ease; margin-top: 8px; }
+
+.example-row {
+  display: flex; align-items: baseline; gap: 14px;
+  padding: 10px 0; border-bottom: 1px solid #f0f4fa;
+}
+.example-row:last-child { border-bottom: none; }
+
+.ex-marker { font-size: 20px; color: #d0dce8; font-weight: 700; flex-shrink: 0; width: 22px; text-align: center; }
+.ex-text-wrap { flex: 1; }
+.ex-en { font-size: 17px; color: #1a2b3c; line-height: 1.5; }
+.ex-ko {
+  font-size: 15px; color: #1a1a1a; margin-top: 4px; line-height: 1.55;
+  background: #f0f6ff; border-radius: 6px; padding: 3px 8px;
+}
+.ex-note {
+  display: inline-block; margin-left: 8px;
+  font-size: 12px; color: #fff; background: #16a085;
+  border-radius: 10px; padding: 1px 9px; vertical-align: middle; font-weight: 600;
+}
+
+/* ── Grammar Explanation Panel ── */
+.grammar-explain {
+  background: #fffdf4; border: 2px solid #f0c050;
+  border-radius: 12px; padding: 18px 22px; margin-top: 16px;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.explain-title {
+  font-size: 16px; font-weight: 800; color: #7d4a00;
+  margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+}
+.explain-title::before { content: '★'; color: #f5c400; font-size: 17px; }
+
+.rule-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+.rule-table th {
+  background: #fde68a; color: #7d4a00;
+  font-size: 14px; font-weight: 700; padding: 8px 12px;
+  text-align: left; border-bottom: 2px solid #f0c050;
+}
+.rule-table td {
+  font-size: 15px; color: #2c3e50; padding: 9px 12px;
+  border-bottom: 1px solid #fef3c7; line-height: 1.55;
+}
+.rule-table tr:last-child td { border-bottom: none; }
+.rule-table .ex { color: #16a085; font-weight: 600; }
+
+.range-box {
+  background: #fff; border-radius: 8px; border: 1px solid #f0c050;
+  padding: 10px 16px;
+}
+.range-title { font-size: 14px; font-weight: 700; color: #7d4a00; margin-bottom: 8px; }
+.range-item  { font-size: 15px; color: #2c3e50; margin-bottom: 5px; line-height: 1.6; }
+.range-item:last-child { margin-bottom: 0; }
+.hl { color: #16a085; font-weight: 700; }
+
+/* ── 문제 풀기 button (appears after explain) ── */
+.practice-wrap {
+  display: none; text-align: center; margin-top: 6px;
+  animation: popIn 0.35s ease;
+}
+.practice-wrap.visible { display: block; }
+
+.practice-btn {
+  padding: 11px 40px;
+  background: linear-gradient(135deg, #16a085, #1abc9c);
+  color: #fff; border: none; border-radius: 26px;
+  font-size: 17px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(22,160,133,0.4);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.practice-btn:hover  { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(22,160,133,0.45); }
+.practice-btn:active { transform: translateY(0); }
+.practice-btn:disabled { background: #a0cfc7; cursor: default; box-shadow: none; transform: none; }
+
+/* ══════════════════════════════
+   RIGHT COLUMN
+══════════════════════════════ */
+/* exercise section inside right col */
+.ex-section { display: none; animation: slideDown 0.35s ease; }
+.ex-section.visible { display: block; }
+
+.ex-section-header {
+  font-size: 15px; font-weight: 700; color: #1e2d40;
+  padding: 14px 18px 12px; border-bottom: 2px solid #16a085;
+  background: #f0faf8;
+}
+
+.ex-item {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  padding: 14px 18px; border-bottom: 1px solid #f0f4fa;
+  font-size: 18px; color: #2c3e50; line-height: 2;
+}
+.ex-item:last-of-type { border-bottom: none; }
+
+.ex-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: #16a085; color: #fff;
+  font-size: 13px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.ex-hint { font-size: 15px; color: #999; font-style: italic; margin-left: 2px; }
+
+/* underline input */
+.ex-input {
+  border: none; border-bottom: 2.5px solid #16a085;
+  background: transparent; outline: none;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-size: 18px; color: #2c3e50;
+  width: 168px; padding: 1px 6px 3px; text-align: center;
+  vertical-align: middle; transition: border-color 0.2s;
+}
+.ex-input:focus   { border-bottom-color: #0e7a65; }
+.ex-input.correct { border-bottom-color: #28b463; color: #1e8449; font-weight: 700; }
+.ex-input.wrong   { border-bottom-color: #e74c3c; color: #c0392b; font-weight: 700; }
+.ex-input:disabled { cursor: default; }
+
+/* check button */
+.btn-wrap { text-align: center; padding: 14px 0 10px; }
+.check-btn {
+  display: none; padding: 11px 36px;
+  background: linear-gradient(135deg, #28b463, #1e8449);
+  color: #fff; border: none; border-radius: 24px;
+  font-size: 17px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(40,180,99,0.4);
+  transition: transform 0.15s;
+}
+.check-btn.show { display: inline-block; animation: popIn 0.3s ease; }
+.check-btn:hover { transform: translateY(-1px); }
+
+@keyframes popIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+
+/* answer panel inside right col */
+.ans-panel { display: none; border-top: 2px solid #eef2f7; animation: slideDown 0.35s ease; }
+.ans-panel.visible { display: block; }
+.ans-panel-title {
+  font-size: 16px; font-weight: 700; color: #1e2d40;
+  padding: 12px 18px 10px; border-bottom: 1px solid #e8f5f2;
+  background: #f0faf8;
+}
+.ans-item {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 11px 18px; border-bottom: 1px solid #f0f4fa;
+}
+.ans-item:last-child { border-bottom: none; }
+.ans-num {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: #28b463; color: #fff;
+  font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 2px;
+}
+.ans-sentence { font-size: 16px; color: #1e2d40; line-height: 1.6; }
+.ans-sentence strong { color: #16a085; }
+.ans-ko {
+  font-size: 15px; color: #1a1a1a; margin-top: 4px; line-height: 1.55;
+  background: #f0f6ff; border-radius: 6px; padding: 4px 10px;
+}
+</style>
+</head>
+<body>
+
+<!-- ── Navigation ── -->
+<div class="top-nav">
+  <div class="nav-title">LANGUAGE FOCUS</div>
+</div>
+
+<div class="page">
+
+  <!-- ── Instruction ── -->
+  <div class="instruction-box">
+    <p class="instruction-en">Learn the key grammar and solve the questions.</p>
+    <p class="instruction-ko">주요 문법 사항을 배우고 문제들을 풀어 보세요.</p>
+  </div>
+
+  <!-- ══ TWO-COLUMN ══ -->
+  <div class="two-col" id="twoCol">
+
+    <!-- ════ LEFT COLUMN ════ -->
+    <div class="col-left">
+
+      <!-- Grammar Example Box -->
+      <div class="grammar-box">
+        <div class="grammar-header">
+          <div class="grammar-title-wrap">
+            <div class="grammar-title">Key Grammar</div>
+            <div class="grammar-subtitle">최상급</div>
+          </div>
+          <button class="speaker-btn" id="grammarSpeakerBtn" onclick="playGrammarAudio()" title="설명 듣기">🔊</button>
+        </div>
+
+        <div class="example-row">
+          <div class="ex-marker">·</div>
+          <div class="ex-text-wrap">
+            <div class="ex-en">It is a large mountain.</div>
+            <div class="ex-ko">그것은 큰 산이다.</div>
+          </div>
+        </div>
+
+        <div class="example-row">
+          <div class="ex-marker">★</div>
+          <div class="ex-text-wrap">
+            <div class="ex-en">
+              It is <span style="color:#16a085;font-weight:700;">the largest</span> mountain.
+              <span class="ex-note">최상급 표현</span>
+            </div>
+            <div class="ex-ko">그것은 가장 큰 산이다.</div>
+          </div>
+        </div>
+
+        <div class="example-row">
+          <div class="ex-marker">★</div>
+          <div class="ex-text-wrap">
+            <div class="ex-en">
+              It is <span style="color:#16a085;font-weight:700;">the largest</span> mountain
+              <span style="color:#8e44ad;font-weight:700;">in the world</span>.
+              <span class="ex-note" style="background:#8e44ad;">범위 명시</span>
+            </div>
+            <div class="ex-ko">그것은 세계에서 가장 큰 산이다.</div>
+          </div>
+        </div>
+
+        <div class="review-instr-popup" id="reviewInstrPopup">정리한 내용을 다시 한번 읽어 보세요.</div>
+
+        <div class="grammar-body" id="grammarBody">
+
+          <!-- Grammar Explanation -->
+          <div class="grammar-explain">
+            <div class="explain-title">최상급 (Superlatives) 만들기</div>
+
+            <table class="rule-table">
+              <tr>
+                <th>형용사 종류</th>
+                <th>최상급 형태</th>
+                <th>예시</th>
+              </tr>
+              <tr>
+                <td>짧은 형용사 (1음절)</td>
+                <td>the + 형용사 + <strong>-est</strong></td>
+                <td>large → <span class="ex">the largest</span><br>tall → <span class="ex">the tallest</span><br>fast → <span class="ex">the fastest</span></td>
+              </tr>
+              <tr>
+                <td>-y로 끝나는 형용사</td>
+                <td>y를 i로 바꾸고 + <strong>-est</strong></td>
+                <td>happy → <span class="ex">the happiest</span><br>heavy → <span class="ex">the heaviest</span></td>
+              </tr>
+            </table>
+
+            <div class="range-box">
+              <div class="range-title">📍 범위 표현</div>
+              <div class="range-item">• <span class="hl">in</span> + 장소 &nbsp;→&nbsp; the largest mountain <span class="hl">in the world</span> &nbsp;(세계에서)</div>
+              <div class="range-item">• <span class="hl">in</span> + 그룹 &nbsp;→&nbsp; the tallest student <span class="hl">in the class</span> &nbsp;(반에서)</div>
+              <div class="range-item">• <span class="hl">of</span> + 복수/기간 &nbsp;→&nbsp; the best <span class="hl">of all</span> &nbsp;(모든 것 중에서)</div>
+            </div>
+          </div><!-- /grammar-explain -->
+
+        </div><!-- /grammar-body -->
+      </div><!-- /grammar-box -->
+
+      <!-- 문제 풀기 button (appears after grammar body is revealed) -->
+      <div class="practice-wrap" id="practiceWrap">
+        <button class="practice-btn" id="practiceBtn" onclick="showExercises()">✏️ 문제 풀기</button>
+      </div>
+
+    </div><!-- /col-left -->
+
+    <!-- ════ RIGHT COLUMN ════ -->
+    <div class="col-right" id="colRight">
+
+      <!-- Exercise section (hidden) -->
+      <div class="ex-section" id="exSection">
+        <div class="ex-section-header">✏️ 알맞은 최상급 형태를 빈칸에 쓰세요.</div>
+
+        <div class="ex-item">
+          <span class="ex-num">1</span>
+          <span>Mount Everest is</span>
+          <input class="ex-input" id="ei1" data-answer="the highest"
+                 placeholder="          " oninput="checkAllTyped()" />
+          <span>mountain in the world.</span>
+          <span class="ex-hint">(high)</span>
+        </div>
+
+        <div class="ex-item">
+          <span class="ex-num">2</span>
+          <span>The Sahara is</span>
+          <input class="ex-input" id="ei2" data-answer="the largest"
+                 placeholder="          " oninput="checkAllTyped()" />
+          <span>desert on Earth.</span>
+          <span class="ex-hint">(large)</span>
+        </div>
+
+        <div class="ex-item">
+          <span class="ex-num">3</span>
+          <span>The cheetah is</span>
+          <input class="ex-input" id="ei3" data-answer="the fastest"
+                 placeholder="          " oninput="checkAllTyped()" />
+          <span>land animal.</span>
+          <span class="ex-hint">(fast)</span>
+        </div>
+
+        <div class="ex-item">
+          <span class="ex-num">4</span>
+          <span>The Blue Whale is</span>
+          <input class="ex-input" id="ei4" data-answer="the biggest"
+                 placeholder="          " oninput="checkAllTyped()" />
+          <span>animal</span>
+          <input class="ex-input" id="ei4b" data-answer="in the ocean"
+                 placeholder="          " oninput="checkAllTyped()" />
+          <span>.</span>
+          <span class="ex-hint">(big / the ocean)</span>
+        </div>
+
+        <div class="ex-item" style="border-bottom:none;">
+          <span class="ex-num">5</span>
+          <span>The Nile is</span>
+          <input class="ex-input" id="ei5" data-answer="the longest"
+                 placeholder="          " oninput="checkAllTyped()" />
+          <span>river</span>
+          <input class="ex-input" id="ei5b" data-answer="in Africa"
+                 placeholder="          " oninput="checkAllTyped()" />
+          <span>.</span>
+          <span class="ex-hint">(long / Africa)</span>
+        </div>
+
+        <div class="btn-wrap">
+          <button class="check-btn" id="checkBtn" onclick="checkAnswers()">정답 확인 ✓</button>
+        </div>
+
+        <!-- Answer panel (revealed after check) -->
+        <div class="ans-panel" id="ansPanel">
+          <div class="ans-panel-title">📖 정답 및 해석</div>
+
+          <div class="ans-item">
+            <div class="ans-num">1</div>
+            <div>
+              <div class="ans-sentence">Mount Everest is <strong>the highest</strong> mountain in the world.</div>
+              <div class="ans-ko">에베레스트 산은 세계에서 가장 높은 산입니다.</div>
+            </div>
+          </div>
+
+          <div class="ans-item">
+            <div class="ans-num">2</div>
+            <div>
+              <div class="ans-sentence">The Sahara is <strong>the largest</strong> desert on Earth.</div>
+              <div class="ans-ko">사하라는 지구에서 가장 큰 사막입니다.</div>
+            </div>
+          </div>
+
+          <div class="ans-item">
+            <div class="ans-num">3</div>
+            <div>
+              <div class="ans-sentence">The cheetah is <strong>the fastest</strong> land animal.</div>
+              <div class="ans-ko">치타는 가장 빠른 육지 동물입니다.</div>
+            </div>
+          </div>
+
+          <div class="ans-item">
+            <div class="ans-num">4</div>
+            <div>
+              <div class="ans-sentence">The Blue Whale is <strong>the biggest</strong> animal <strong>in the ocean</strong>.</div>
+              <div class="ans-ko">대왕고래는 바다에서 가장 큰 동물입니다.</div>
+            </div>
+          </div>
+
+          <div class="ans-item">
+            <div class="ans-num">5</div>
+            <div>
+              <div class="ans-sentence">The Nile is <strong>the longest</strong> river <strong>in Africa</strong>.</div>
+              <div class="ans-ko">나일강은 아프리카에서 가장 긴 강입니다.</div>
+            </div>
+          </div>
+
+        </div><!-- /ans-panel -->
+      </div><!-- /ex-section -->
+
+    </div><!-- /col-right -->
+  </div><!-- /two-col -->
+
+</div><!-- /page -->
+
+<script>
+/* ── 페이지 진입 1초 후 LF_01.mp3 자동 재생 ── */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const aud = new Audio('LF_01.mp3');
+    aud.play().catch(()=>{});
+  }, 1000);
+});
+
+/* ── Speaker → Play LF_02.mp3. Once it finishes, wait 1s, show the
+   "정리한 내용을 찬찬히 읽어 보세요." popup, then hide it and reveal
+   the summary + 문제 풀기 button ── */
+function playGrammarAudio() {
+  const btn = document.getElementById('grammarSpeakerBtn');
+  btn.classList.add('played');
+  const reveal = () => {
+    document.getElementById('grammarBody').classList.add('show');
+    document.getElementById('practiceWrap').classList.add('visible');
+  };
+  const afterAudio = () => {
+    setTimeout(() => {
+      const popup = document.getElementById('reviewInstrPopup');
+      popup.classList.add('show');
+      setTimeout(() => {
+        popup.classList.remove('show');
+        reveal();
+      }, 2000);
+    }, 1000);
+  };
+  const aud = new Audio('LF_02.mp3');
+  aud.addEventListener('ended', afterAudio);
+  aud.addEventListener('error', afterAudio);
+  aud.play().catch(afterAudio);
+}
+
+/* ── 문제 풀기 → move the box left and reveal the exercises on the right ── */
+function showExercises() {
+  document.getElementById('twoCol').classList.add('split');
+  document.getElementById('colRight').classList.add('visible');
+  document.getElementById('exSection').classList.add('visible');
+  document.getElementById('practiceBtn').disabled = true;
+}
+
+/* ── Check All Typed → show 정답 확인 button ── */
+function checkAllTyped() {
+  const inputs = document.querySelectorAll('.ex-input');
+  const all = [...inputs].every(i => i.value.trim() !== '');
+  document.getElementById('checkBtn').classList.toggle('show', all);
+}
+
+/* ── Check Answers ── */
+function checkAnswers() {
+  // normalize: collapse all whitespace variants to single space, trim, lowercase
+  const normalize = s => s
+    .replace(/[ ​  \t]+/g, ' ')  // special spaces → regular space
+    .replace(/\s+/g, ' ')                              // multiple spaces → single
+    .trim()
+    .toLowerCase();
+
+  document.querySelectorAll('.ex-input').forEach(input => {
+    const ok = normalize(input.value) === normalize(input.dataset.answer);
+    input.classList.add(ok ? 'correct' : 'wrong');
+    if (!ok) input.value = input.dataset.answer;
+    input.disabled = true;
+  });
+  document.getElementById('checkBtn').classList.remove('show');
+  document.getElementById('ansPanel').classList.add('visible');
+  document.getElementById('nextPageBtn').style.display = 'flex';
+}
+</script>
+
+<button id="nextPageBtn" onclick="location.href='09_Story Map.html'" style="position:fixed;bottom:24px;right:28px;z-index:9999;display:none;align-items:center;gap:8px;background:rgba(255,200,60,0.92);border:none;border-radius:12px;padding:12px 26px;color:#1a2040;font-size:1rem;font-weight:bold;font-family:Arial,sans-serif;letter-spacing:0.03em;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,0.4);">NEXT</button>
+
+</body>
+</html>

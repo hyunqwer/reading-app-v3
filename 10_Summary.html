@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Summary — Balloon Fiesta</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 100vw; height: 100vh; overflow: hidden;
+      background: linear-gradient(145deg, #0d1b3e 0%, #1a2f5a 45%, #0f2040 100%);
+      font-family: 'Arial', sans-serif;
+      display: flex; flex-direction: column;
+    }
+
+    /* ── Title bar ── */
+    .title-bar {
+      flex: 0 0 auto;
+      background: rgba(0,0,20,0.70);
+      border-bottom: 1px solid rgba(255,200,60,0.22);
+      padding: 10px 28px 9px;
+      text-align: center;
+    }
+    .summary-label {
+      color: #ffe082; font-family: 'Georgia', serif; font-weight: bold;
+      font-size: 1.7rem; letter-spacing: 0.18em;
+    }
+
+    /* ── Page instruction box (Story Map / Language Focus와 같은 형식) ── */
+    .page-instruction-box {
+      flex: 0 0 auto;
+      margin: 14px 24px 0;
+      background: rgba(0,0,20,0.55);
+      border-left: 5px solid rgba(255,200,60,0.65);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+    .page-instruction-en { font-size: 1.1rem; color: #fff; font-weight: 700; line-height: 1.4; }
+    .page-instruction-ko { font-size: 0.88rem; color: rgba(200,220,255,0.75); font-weight: 400; margin-top: 5px; }
+
+    /* ── Content area (centers the summary box; Korean translation appears below after check) ── */
+    .content-area {
+      flex: 1 1 auto; min-height: 0; overflow-y: auto;
+      padding: 18px 24px 30px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .content-area::-webkit-scrollbar { width: 5px; }
+    .content-area::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); }
+    .content-area::-webkit-scrollbar-thumb { background: rgba(255,200,60,0.28); border-radius: 3px; }
+
+    .two-col {
+      display: flex; flex-direction: column; gap: 22px; align-items: center;
+      width: 100%; max-width: calc(700px + 6cm);
+    }
+
+    .col-left { width: 100%; }
+
+    .col-right {
+      width: 100%; display: none;
+      flex-direction: column; gap: 14px;
+    }
+    .col-right.visible { display: flex; animation: fadeUp 0.4s ease; }
+
+    @keyframes fadeUp { from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);} }
+
+    /* ── Number badges ── */
+    .blank-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #1565c0; color: #fff;
+      font-size: 0.62rem; font-weight: bold;
+      vertical-align: middle; margin-right: 1px; margin-left: 1px;
+      flex-shrink: 0;
+    }
+
+    /* ── Summary card (하나의 박스: 보기 + 요약문 + 정답 확인) ── */
+    .summary-card {
+      background: #fff; border-radius: 14px;
+      border: 1.5px solid rgba(21,101,192,0.18);
+      box-shadow: 0 2px 12px rgba(21,101,192,0.15);
+      padding: 22px 24px;
+      display: flex; flex-direction: column; gap: 18px;
+    }
+
+    .box-title {
+      font-size: 0.7rem; font-weight: bold; letter-spacing: 0.1em;
+      text-transform: uppercase; margin-bottom: 7px;
+    }
+
+    /* 보기 box (light theme, inside summary-card) */
+    .bogie-box {
+      background: #fff8e1;
+      border: 1.5px solid rgba(255,160,0,0.35);
+      border-radius: 11px; padding: 12px 14px;
+    }
+    .bogie-box .box-title { color: #b8860b; }
+    .bogie-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .bogie-chip {
+      background: rgba(255,160,0,0.38);
+      border: 1.5px solid rgba(255,140,0,0.65);
+      border-radius: 20px; padding: 6px 14px;
+      font-family: 'Georgia', serif;
+      font-size: 0.98rem; color: #4a3000;
+      letter-spacing: 0.02em;
+    }
+
+    /* ── Summary text ── */
+    .summary-text {
+      font-family: 'Arial', sans-serif;
+      font-size: 1.14rem; color: #1a2040; font-weight: bold;
+      line-height: 2.4; word-spacing: 0.04em;
+    }
+
+    /* ── Blank inputs ── */
+    .blank-wrap {
+      display: inline-flex; flex-direction: column;
+      align-items: center; vertical-align: middle;
+    }
+    .blank-inner {
+      display: inline-flex; align-items: center; gap: 1px;
+    }
+    .blank-input {
+      border: none; border-bottom: 2.5px solid #5c7cfa;
+      background: transparent;
+      font-family: 'Georgia', serif; font-size: 1.0rem;
+      color: #1a2040; font-weight: bold;
+      outline: none; padding: 2px 5px;
+      text-align: center;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
+      border-radius: 0;
+    }
+    .blank-input:focus {
+      border-color: #1565c0;
+      background: rgba(92,124,250,0.07);
+      border-radius: 4px 4px 0 0;
+    }
+    .blank-input.correct {
+      border-color: #2e7d32; border-style: solid; border-width: 2px;
+      border-radius: 6px; background: rgba(46,125,50,0.08);
+      color: #2e7d32; padding: 2px 8px;
+    }
+    .blank-input.wrong {
+      border-color: #c62828; border-style: solid; border-width: 2px;
+      border-radius: 6px; background: rgba(198,40,40,0.08);
+      color: #c62828; padding: 2px 8px;
+      text-decoration: line-through;
+    }
+    /* Correct answer shown above wrong input */
+    .correction {
+      display: none;
+      font-family: 'Georgia', serif; font-size: 0.85rem;
+      color: #c62828; font-weight: bold;
+      margin-bottom: 2px;
+    }
+    .correction.show { display: block; }
+
+    /* ── Check button row (요약문 박스 바로 아래, 가운데) ── */
+    .check-row {
+      display: flex; align-items: center; justify-content: center;
+      gap: 14px; min-height: 46px;
+      margin-top: 18px;
+    }
+    .check-btn {
+      display: none; align-items: center; gap: 9px;
+      background: #1565c0; color: #fff; border: none;
+      border-radius: 12px; padding: 11px 26px;
+      font-size: 1.0rem; font-weight: bold; cursor: pointer;
+      transition: background 0.15s, transform 0.12s;
+      letter-spacing: 0.03em;
+    }
+    .check-btn.show { display: flex; animation: checkPopIn 0.3s ease; }
+    .check-btn:hover { background: #1976d2; transform: scale(1.04); }
+    .check-btn:disabled { background: #90a4ae; cursor: not-allowed; transform: none; }
+    .check-icon { font-size: 1.3rem; }
+
+    @keyframes checkPopIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    .score-badge {
+      display: none;
+      background: #fff; border-radius: 10px; padding: 8px 18px;
+      border: 2px solid #1565c0;
+      font-size: 0.92rem; font-weight: bold; color: #1565c0;
+    }
+    .score-badge.show { display: block; }
+
+    /* ── Result column (오른쪽: 국문 해석 + 단어 설명) ── */
+    /* Korean translation card */
+    .kr-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(130,177,255,0.28);
+      border-radius: 11px; padding: 13px 15px;
+    }
+    .kr-card .box-title { color: #ffe082; }
+    .kr-text {
+      font-size: 0.95rem; color: rgba(200,215,255,0.88);
+      line-height: 1.95; word-spacing: 0.03em;
+    }
+    /* Answer words in Korean translation */
+    .kr-word {
+      font-weight: bold; border-radius: 3px;
+      padding: 1px 3px;
+    }
+    .kr-word.kr-correct {
+      color: #2e7d32; text-decoration: underline;
+      text-decoration-color: #2e7d32;
+      background: rgba(46,125,50,0.1);
+    }
+    .kr-word.kr-wrong {
+      color: #ef5350; font-weight: bold;
+      background: rgba(239,83,80,0.12);
+    }
+
+    /* ── NEXT button (정답 확인 후에만 표시) ── */
+    .next-btn {
+      position: fixed; bottom: 24px; right: 28px; z-index: 9999;
+      display: none; align-items: center; gap: 8px;
+      background: rgba(255,200,60,0.92); border: none; border-radius: 12px;
+      padding: 12px 26px; color: #1a2040; font-size: 1rem; font-weight: bold;
+      font-family: Arial, sans-serif; letter-spacing: 0.03em; cursor: pointer;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .next-btn.show { display: flex; animation: nextPopIn 0.35s ease; }
+    @keyframes nextPopIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Title bar -->
+<div class="title-bar">
+  <div class="summary-label">SUMMARY</div>
+</div>
+
+<!-- Page instruction (English + Korean) -->
+<div class="page-instruction-box">
+  <p class="page-instruction-en">Fill in the blanks to complete the summary.</p>
+  <p class="page-instruction-ko">빈칸을 채워 요약문을 완성하세요.</p>
+</div>
+
+<div class="content-area">
+  <div class="two-col" id="twoCol">
+
+    <!-- ── LEFT: Summary (한 칸) ── -->
+    <div class="col-left">
+      <div class="summary-card">
+
+        <!-- 보기 -->
+        <div class="bogie-box">
+          <div class="box-title">WORD BANK</div>
+          <div class="bogie-grid">
+            <div class="bogie-chip">October</div>
+            <div class="bogie-chip">at sunrise</div>
+            <div class="bogie-chip">largest</div>
+            <div class="bogie-chip">visitors</div>
+            <div class="bogie-chip">lanterns</div>
+          </div>
+        </div>
+
+        <!-- Summary text -->
+        <div class="summary-text">
+          The International Albuquerque Balloon Fiesta is the world's
+          <span class="blank-wrap">
+            <span class="correction" id="c1"></span>
+            <span class="blank-inner">
+              <span class="blank-num">1</span>
+              <input type="text" class="blank-input" id="b1" data-answer="largest" size="8" placeholder="______" autocomplete="off" spellcheck="false">
+            </span>
+          </span>
+          hot air balloon festival, held every
+          <span class="blank-wrap">
+            <span class="correction" id="c2"></span>
+            <span class="blank-inner">
+              <span class="blank-num">2</span>
+              <input type="text" class="blank-input" id="b2" data-answer="October" size="8" placeholder="______" autocomplete="off" spellcheck="false">
+            </span>
+          </span>
+          in New Mexico, USA. It began in 1972 with just 13 balloons. Today, the most exciting event is the Mass Ascension, where hundreds of colorful balloons fill the sky
+          <span class="blank-wrap">
+            <span class="correction" id="c3"></span>
+            <span class="blank-inner">
+              <span class="blank-num">3</span>
+              <input type="text" class="blank-input" id="b3" data-answer="at sunrise" size="11" placeholder="___________" autocomplete="off" spellcheck="false">
+            </span>
+          </span>
+          . At night, the Balloon Glow lights up the sky like giant
+          <span class="blank-wrap">
+            <span class="correction" id="c4"></span>
+            <span class="blank-inner">
+              <span class="blank-num">4</span>
+              <input type="text" class="blank-input" id="b4" data-answer="lanterns" size="9" placeholder="________" autocomplete="off" spellcheck="false">
+            </span>
+          </span>
+          . Every year, over 800,000
+          <span class="blank-wrap">
+            <span class="correction" id="c5"></span>
+            <span class="blank-inner">
+              <span class="blank-num">5</span>
+              <input type="text" class="blank-input" id="b5" data-answer="visitors" size="9" placeholder="_______" autocomplete="off" spellcheck="false">
+            </span>
+          </span>
+          come to enjoy this amazing festival.
+        </div>
+
+      </div><!-- /summary-card -->
+
+      <!-- Check row (요약문 박스 밖, 바로 아래 중앙) -->
+      <div class="check-row">
+        <button class="check-btn" id="checkBtn">
+          <span class="check-icon">✓</span> 정답 확인
+        </button>
+        <div class="score-badge" id="scoreBadge"></div>
+      </div>
+    </div><!-- /col-left -->
+
+    <!-- ── RIGHT: 국문 해석 + 단어 설명 (정답 확인 후 표시) ── -->
+    <div class="col-right" id="colRight">
+
+      <!-- Korean translation -->
+      <div class="kr-card">
+        <div class="box-title">🇰🇷 한글 해석</div>
+        <div class="kr-text">
+          앨버커키 국제 열기구 축제는 세계에서
+          <span class="kr-word" id="kr1">가장 큰</span>
+          열기구 축제로, 매년
+          <span class="kr-word" id="kr2">10월</span>
+          미국 뉴멕시코에서 열립니다.
+          1972년에 겨우 13개의 열기구로 시작되었습니다. 오늘날 가장 흥미진진한 행사는 매스 어센션으로,
+          수백 개의 알록달록한 열기구들이
+          <span class="kr-word" id="kr3">일출 때</span>
+          하늘을 가득 채웁니다.
+          밤에는 벌룬 글로우가 하늘을 거대한
+          <span class="kr-word" id="kr4">등불</span>처럼 밝힙니다. 매년 80만 명 이상의
+          <span class="kr-word" id="kr5">방문객들</span>이
+          이 놀라운 축제를 즐기러 찾아옵니다.
+        </div>
+      </div>
+
+    </div><!-- /col-right -->
+
+  </div><!-- /two-col -->
+</div><!-- /content-area -->
+
+<button class="next-btn" id="nextBtn" onclick="location.href='11_End.html'">NEXT</button>
+
+<script>
+// ── 페이지 진입 1초 후 Sum.mp3 자동 재생 ──
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const aud = new Audio('Sum.mp3');
+    aud.play().catch(()=>{});
+  }, 1000);
+});
+
+const blanks = [
+  { id: 'b1', answer: 'largest',    corrId: 'c1', krId: 'kr1' },
+  { id: 'b2', answer: 'October',    corrId: 'c2', krId: 'kr2' },
+  { id: 'b3', answer: 'at sunrise', corrId: 'c3', krId: 'kr3' },
+  { id: 'b4', answer: 'lanterns',   corrId: 'c4', krId: 'kr4' },
+  { id: 'b5', answer: 'visitors',   corrId: 'c5', krId: 'kr5' },
+];
+
+let checked = false;
+
+function checkAllTyped() {
+  const allFilled = blanks.every(b => document.getElementById(b.id).value.trim() !== '');
+  document.getElementById('checkBtn').classList.toggle('show', allFilled);
+}
+
+document.querySelectorAll('.blank-input').forEach(input => {
+  input.addEventListener('input', checkAllTyped);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !checked) checkAnswers();
+  });
+});
+
+document.getElementById('checkBtn').addEventListener('click', () => {
+  if (!checked) checkAnswers();
+});
+
+function normalize(str) {
+  return str.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function checkAnswers() {
+  const hasEmpty = blanks.some(b => document.getElementById(b.id).value.trim() === '');
+  if (hasEmpty) return;
+
+  checked = true;
+  let score = 0;
+
+  blanks.forEach(b => {
+    const input   = document.getElementById(b.id);
+    const corr    = document.getElementById(b.corrId);
+    const krSpan  = document.getElementById(b.krId);
+
+    const userVal = input.value;
+    const isRight = normalize(userVal) === normalize(b.answer);
+
+    input.disabled = true;
+
+    if (isRight) {
+      score++;
+      input.classList.add('correct');
+      krSpan.classList.add('kr-correct');
+    } else {
+      input.classList.add('wrong');
+      corr.textContent = b.answer;
+      corr.classList.add('show');
+      krSpan.classList.add('kr-wrong');
+    }
+  });
+
+  // Show score badge
+  const badge = document.getElementById('scoreBadge');
+  badge.textContent = score === 5 ? '🎉 5 / 5 만점!' : score + ' / 5 정답';
+  badge.style.borderColor = score === 5 ? '#2e7d32' : score >= 3 ? '#1565c0' : '#c62828';
+  badge.style.color = score === 5 ? '#2e7d32' : score >= 3 ? '#1565c0' : '#c62828';
+  badge.classList.add('show');
+
+  // Disable & hide check button
+  document.getElementById('checkBtn').classList.remove('show');
+
+  // Reveal Korean translation directly below the summary card
+  document.getElementById('colRight').classList.add('visible');
+
+  // Show NEXT button
+  document.getElementById('nextBtn').classList.add('show');
+}
+</script>
+</body>
+</html>

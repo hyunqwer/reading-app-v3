@@ -1,0 +1,22 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "*.docx",
+      "*.pdf",
+      "Pre-Reading.html",
+      "Passage Study_Sample.html",
+      "Passage Study_2.html",
+      "Story Map.html",
+      "Summary_02.html",
+      "title_pre-questions.html",
+      "words_phrases.html",
+      "passage_study.html"
+    ],
+    "cleanUrls": true,
+    "trailingSlash": false
+  }
+}

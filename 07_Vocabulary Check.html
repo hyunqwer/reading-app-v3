@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07 Vocabulary Check</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #eef2f7; min-height: 100vh; }
+
+/* ── Navigation ── */
+.slide-nav {
+  display: flex; background: #1e2d40; padding: 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  align-items: center; position: relative; min-height: 50px;
+}
+.nav-center-title {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  color: #fff; font-size: 1.22rem; font-weight: bold;
+  font-family: 'Georgia', serif; letter-spacing: 0.12em;
+  text-transform: uppercase; white-space: nowrap; pointer-events: none;
+}
+.nav-tabs { display: flex; margin-left: auto; padding-right: 4px; }
+.nav-btn {
+  padding: 14px 24px; color: #8aa; cursor: pointer;
+  font-size: 14px; font-weight: 600; border-bottom: 3px solid transparent;
+  transition: all 0.25s; user-select: none;
+}
+.nav-btn.active { color: #fff; border-bottom-color: #5dade2; }
+.nav-btn:hover:not(.active) { color: #cde; }
+
+/* ── Slide wrapper ── */
+.slide { display: none; padding: 20px 24px 30px; }
+.slide.active { display: block; }
+
+.slide-header {
+  margin-bottom: 16px;
+  background: #1e2d40;
+  border-left: 5px solid rgba(255,200,60,0.65);
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+.slide-header p { font-size: 1.2rem; color: #fff; font-weight: 700; line-height: 1.4; }
+.slide-header .instruction-ko { font-size: 0.9rem; color: rgba(200,220,255,0.75); font-weight: 400; margin-top: 5px; }
+
+/* Slide 1 & 2: instruction and content box centered on the page */
+#slide1 .slide-header, #slide1 #layout1,
+#slide2 .slide-header, #slide2 #layout2 {
+  max-width: calc(700px + 6cm);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ── Two-column layout ── */
+.layout {
+  display: flex; gap: 18px; align-items: flex-start;
+  transition: all 0.3s;
+}
+.left-col { flex: 1; min-width: 0; transition: flex 0.4s; }
+.right-col {
+  flex: 0; min-width: 0; overflow: hidden;
+  opacity: 0; transition: flex 0.4s, opacity 0.4s;
+  pointer-events: none;
+}
+.right-col.visible { flex: 1; opacity: 1; pointer-events: auto; }
+
+/* ── Card base ── */
+.card { background: #fff; border-radius: 12px; border: 1px solid #dce4ef; overflow: hidden; }
+
+/* ── Vocab rows (Slide 1) ── */
+.vocab-row {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 11px 16px; border-bottom: 1px solid #f0f4fa; background: #fff;
+}
+.vocab-row:last-child { border-bottom: none; }
+.row-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: #5dade2; color: #fff;
+  font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  margin-top: 5px;
+}
+
+/* Column holding the English definition + revealed answer (Slide 1) */
+.def-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 5px; }
+.def-speak-btn {
+  display: none; flex-shrink: 0;
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 1.5px solid #5dade2; background: #eaf5fb; color: #1a5276;
+  font-size: 0.82rem; cursor: pointer;
+  align-items: center; justify-content: center;
+  transition: background 0.15s, transform 0.12s;
+}
+.def-speak-btn.show { display: inline-flex; }
+.def-speak-btn:hover { background: #5dade2; color: #fff; transform: scale(1.08); }
+.row-answer { display: none; padding-top: 6px; border-top: 1px dashed #dce4ef; }
+.row-answer.show { display: block; animation: fadeIn 0.3s ease; }
+.row-answer .ans-word    { font-size: 16px; font-weight: 700; color: #1a5276; }
+.row-answer .ans-korean  { font-size: 15px; color: #e67e22; font-weight: 600; margin-left: 8px; }
+.row-answer .ans-def     { font-size: 14.5px; color: #5d6d7e; margin-top: 3px; line-height: 1.5; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(-4px);} to{opacity:1;transform:translateY(0);} }
+
+/* ── Drop zones (Slide 1) ── */
+.drop-zone {
+  min-width: 160px; width: 160px; height: 38px;
+  border: 2px dashed #b0c4d8; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  background: #f5f9fd; color: #b0c4d8;
+  font-size: 16px; font-style: italic;
+  transition: all 0.2s; flex-shrink: 0; cursor: default;
+}
+.drop-zone[draggable="true"] { cursor: grab; }
+.drop-zone[draggable="true"]:active { cursor: grabbing; }
+.drop-zone.drag-over  { border-color: #5dade2; background: #eaf5fb; }
+.drop-zone.filled     { border: 2px solid #5dade2; background: #eaf5fb; color: #1a5276; font-weight: 600; font-style: normal; font-size: 17px; }
+.drop-zone.correct    { border-color: #28b463; background: #eafaf1; color: #1e8449; font-weight: 700; font-style: normal; font-size: 17px; }
+.drop-zone.wrong      { border-color: #e74c3c; background: #fdedec; color: #c0392b; font-weight: 700; font-style: normal; font-size: 17px; }
+
+.definition { display: flex; align-items: flex-start; gap: 8px; font-size: 16.5px; color: #1a1a1a; line-height: 1.55; }
+
+/* ── Word bank ── */
+.word-bank { background: #fff; border-radius: 12px; border: 1px solid #dce4ef; padding: 14px 18px; margin-top: 14px; }
+.bank-label { font-size: 15px; font-weight: 700; letter-spacing: 1.2px; color: #8aa0b8; margin-bottom: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 9px; }
+
+.word-chip {
+  padding: 7px 18px; background: #5dade2; color: #fff;
+  border-radius: 20px; cursor: grab; font-size: 17px; font-weight: 600;
+  transition: background 0.2s, transform 0.15s, opacity 0.3s;
+  user-select: none; box-shadow: 0 2px 6px rgba(93,173,226,0.35);
+}
+.word-chip:hover  { background: #2e86c1; transform: translateY(-1px); }
+.word-chip:active { cursor: grabbing; }
+.word-chip.dragging { opacity: 0.45; }
+.word-chip.used   { opacity: 0; pointer-events: none; width: 0; padding: 0; margin: 0; overflow: hidden; }
+
+/* ── Check button ── */
+.btn-wrap { text-align: center; margin-top: 16px; min-height: 46px; }
+.check-btn {
+  display: none; padding: 11px 38px;
+  background: linear-gradient(135deg, #28b463, #1e8449);
+  color: #fff; border: none; border-radius: 24px;
+  font-size: 19px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(40,180,99,0.4);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.check-btn.show { display: inline-block; animation: popIn 0.3s ease; }
+.check-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(40,180,99,0.45); }
+.check-btn:active { transform: translateY(0); }
+
+@keyframes popIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+
+/* ── Right panel answers ── */
+.panel-title {
+  font-size: 18px; font-weight: 700; color: #1e2d40;
+  padding: 14px 18px 12px; border-bottom: 2px solid #5dade2; background: #f5f9fd;
+}
+.answer-item {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 11px 16px; border-bottom: 1px solid #f0f4fa;
+}
+.answer-item:last-child { border-bottom: none; }
+.ans-num {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: #28b463; color: #fff;
+  font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 2px;
+}
+.ans-num.orange { background: #e67e22; }
+.ans-wordline { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.ans-word   { font-size: 18px; font-weight: 700; color: #1a5276; }
+.ans-korean { font-size: 17px; color: #e67e22; font-weight: 600; }
+.ans-def    { font-size: 15.5px; color: #5d6d7e; margin-top: 4px; line-height: 1.55; }
+.ans-example { font-size: 15.5px; color: #27ae60; margin-top: 3px; font-style: italic; line-height: 1.55; }
+
+/* ══════════════════════════════
+   SLIDE 2 — PHRASES (write-in)
+══════════════════════════════ */
+
+/* phrase bank: display-only tags */
+.phrase-bank {
+  background: #fff; border-radius: 12px;
+  border: 1px solid #fad7a0; padding: 14px 18px; margin-bottom: 14px;
+}
+.phrase-label { font-size: 15px; font-weight: 700; letter-spacing: 1.2px; color: #ca8a04; margin-bottom: 11px; }
+.phrase-tag {
+  padding: 7px 18px; background: #fff8ee; color: #7d4a00;
+  border: 2px solid #e67e22; border-radius: 20px;
+  font-size: 17px; font-weight: 600;
+  user-select: none;
+}
+
+/* sentence rows */
+.sentence-row {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 5px;
+  padding: 14px 16px; border-bottom: 1px solid #f0f4fa;
+  background: #fff; font-size: 17.5px; color: #2c3e50; line-height: 2;
+}
+.sentence-row:last-child { border-bottom: none; }
+.s-num {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: #e67e22; color: #fff;
+  font-size: 12px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-right: 4px;
+}
+
+/* underline input */
+.phrase-input {
+  border: none; border-bottom: 2.5px solid #e67e22;
+  background: transparent; outline: none;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-size: 17.5px; color: #2c3e50;
+  width: 155px; padding: 1px 6px 3px; text-align: center;
+  vertical-align: middle; transition: border-color 0.2s;
+}
+.phrase-input:focus { border-bottom-color: #b85500; }
+.phrase-input.correct { border-bottom-color: #28b463; color: #1e8449; font-weight: 700; }
+.phrase-input.wrong   { border-bottom-color: #e74c3c; color: #c0392b; font-weight: 700; }
+.phrase-input:disabled { cursor: default; }
+
+/* ══════════════════════════════
+   WORDS TO REVIEW (report modal)
+══════════════════════════════ */
+.review-overlay {
+  display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(20,30,50,0.65); z-index: 10000;
+  align-items: center; justify-content: center;
+}
+.review-overlay.open { display: flex; }
+.review-box {
+  background: #fff; border-radius: 16px; padding: 28px 32px 24px;
+  max-width: 560px; width: 92%; max-height: 82vh; overflow-y: auto;
+  position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+}
+.review-close-btn {
+  position: absolute; top: 14px; right: 16px;
+  background: #eef2f7; border: none; border-radius: 50%;
+  width: 30px; height: 30px; cursor: pointer; font-size: 0.95rem; color: #5d6d7e;
+}
+.review-close-btn:hover { background: #dce4ef; }
+.review-title { font-size: 1.35rem; font-weight: 800; color: #1e2d40; margin-bottom: 18px; font-family: 'Georgia', serif; }
+.review-section { margin-bottom: 18px; }
+.review-section-title { font-size: 1.02rem; font-weight: 700; color: #2e86c1; margin-bottom: 8px; border-bottom: 2px solid #dce4ef; padding-bottom: 4px; }
+.review-item { padding: 9px 0; border-bottom: 1px solid #f0f4fa; }
+.review-item:last-child { border-bottom: none; }
+.review-word { font-size: 1.05rem; font-weight: 700; color: #1a5276; }
+.review-korean { font-size: 0.95rem; color: #e67e22; font-weight: 600; margin-left: 8px; }
+.review-example { font-size: 0.9rem; color: #5d6d7e; margin-top: 3px; font-style: italic; line-height: 1.5; }
+.review-empty { font-size: 0.92rem; color: #8aa0b8; padding: 6px 0; }
+
+/* All-correct celebration (no words/phrases to review) */
+.review-celebration {
+  display: none; flex-direction: column; align-items: center; text-align: center;
+  gap: 10px; padding: 18px 0 6px;
+}
+.review-celebration.show { display: flex; }
+.review-fireworks { font-size: 5.5rem; line-height: 1; animation: fireworksPop 0.6s ease; }
+.review-celebration-text { font-size: 1.05rem; font-weight: 700; color: #1e2d40; line-height: 1.6; }
+@keyframes fireworksPop {
+  0%   { transform: scale(0.4); opacity: 0; }
+  60%  { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+</style>
+</head>
+<body>
+
+<!-- ── Navigation ── -->
+<div class="slide-nav">
+  <div class="nav-center-title">VOCABULARY CHECK</div>
+  <div class="nav-tabs">
+    <div class="nav-btn active" id="navBtn1" onclick="showSlide(1)">📝 Slide 1 · Vocabulary</div>
+    <div class="nav-btn"        id="navBtn2" onclick="showSlide(2)">📝 Slide 2 · Phrases</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SLIDE 1
+══════════════════════════════════════════ -->
+<div class="slide active" id="slide1">
+  <div class="slide-header">
+    <p>Read the meanings and find the correct words.</p>
+    <p class="instruction-ko">영어 뜻을 읽고 아래에서 알맞은 단어를 드래그하여 빈칸에 넣으세요.</p>
+  </div>
+
+  <div class="layout" id="layout1">
+    <div class="left-col">
+      <div class="card">
+
+        <div class="vocab-row">
+          <div class="row-num">1</div>
+          <div class="drop-zone" id="dz1_1" data-answer="anniversary"
+            ondragover="allowDrop(event)" ondrop="onDrop(event,this)" ondragleave="onDragLeave(this)">drop here</div>
+          <div class="def-col">
+            <div class="definition"><button class="def-speak-btn" id="spk1_1" onclick="speakAnswer('anniversary','the date that is remembered or celebrated because a special event happened on that same day in a previous year')">🔊</button><span>the date that is remembered or celebrated because a special event happened on that same day in a previous year</span></div>
+            <div class="row-answer" id="ra1_1">
+              <span class="ans-word">anniversary</span><span class="ans-korean">기념일</span>
+              <div class="ans-def">특별한 일이 있었던 날짜를 기억하거나 축하하는 날</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vocab-row">
+          <div class="row-num">2</div>
+          <div class="drop-zone" id="dz1_2" data-answer="attract"
+            ondragover="allowDrop(event)" ondrop="onDrop(event,this)" ondragleave="onDragLeave(this)">drop here</div>
+          <div class="def-col">
+            <div class="definition"><button class="def-speak-btn" id="spk1_2" onclick="speakAnswer('attract','to make someone interested in something, or to cause someone to come to a place')">🔊</button><span>to make someone interested in something, or to cause someone to come to a place</span></div>
+            <div class="row-answer" id="ra1_2">
+              <span class="ans-word">attract</span><span class="ans-korean">끌어당기다, 매료시키다</span>
+              <div class="ans-def">누군가가 어떤 것에 관심을 갖게 하거나 특정 장소에 오게 만들다</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vocab-row">
+          <div class="row-num">3</div>
+          <div class="drop-zone" id="dz1_3" data-answer="colorful"
+            ondragover="allowDrop(event)" ondrop="onDrop(event,this)" ondragleave="onDragLeave(this)">drop here</div>
+          <div class="def-col">
+            <div class="definition"><button class="def-speak-btn" id="spk1_3" onclick="speakAnswer('colorful','having many different bright and vivid colors')">🔊</button><span>having many different bright and vivid colors</span></div>
+            <div class="row-answer" id="ra1_3">
+              <span class="ans-word">colorful</span><span class="ans-korean">다채로운, 화려한</span>
+              <div class="ans-def">다양하고 밝고 선명한 색깔을 지닌</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vocab-row">
+          <div class="row-num">4</div>
+          <div class="drop-zone" id="dz1_4" data-answer="breathtaking"
+            ondragover="allowDrop(event)" ondrop="onDrop(event,this)" ondragleave="onDragLeave(this)">drop here</div>
+          <div class="def-col">
+            <div class="definition"><button class="def-speak-btn" id="spk1_4" onclick="speakAnswer('breathtaking','so beautiful or impressive that it takes your breath away and fills you with amazement')">🔊</button><span>so beautiful or impressive that it takes your breath away and fills you with amazement</span></div>
+            <div class="row-answer" id="ra1_4">
+              <span class="ans-word">breathtaking</span><span class="ans-korean">숨막히는, 장관인</span>
+              <div class="ans-def">너무나 아름답거나 인상적이어서 숨이 멎을 듯한 놀라움을 주는</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vocab-row">
+          <div class="row-num">5</div>
+          <div class="drop-zone" id="dz1_5" data-answer="marvel"
+            ondragover="allowDrop(event)" ondrop="onDrop(event,this)" ondragleave="onDragLeave(this)">drop here</div>
+          <div class="def-col">
+            <div class="definition"><button class="def-speak-btn" id="spk1_5" onclick="speakAnswer('marvel','to feel great surprise and admiration when you see or experience something wonderful')">🔊</button><span>to feel great surprise and admiration when you see or experience something wonderful</span></div>
+            <div class="row-answer" id="ra1_5">
+              <span class="ans-word">marvel</span><span class="ans-korean">경탄하다, 놀라워하다</span>
+              <div class="ans-def">경이롭거나 훌륭한 것을 보거나 경험할 때 큰 놀라움과 감탄을 느끼다</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vocab-row">
+          <div class="row-num">6</div>
+          <div class="drop-zone" id="dz1_6" data-answer="unforgettable"
+            ondragover="allowDrop(event)" ondrop="onDrop(event,this)" ondragleave="onDragLeave(this)">drop here</div>
+          <div class="def-col">
+            <div class="definition"><button class="def-speak-btn" id="spk1_6" onclick="speakAnswer('unforgettable','so special, beautiful, or exciting that you will never be able to forget it')">🔊</button><span>so special, beautiful, or exciting that you will never be able to forget it</span></div>
+            <div class="row-answer" id="ra1_6">
+              <span class="ans-word">unforgettable</span><span class="ans-korean">잊을 수 없는</span>
+              <div class="ans-def">너무나 특별하거나 아름답거나 감동적이어서 절대 잊을 수 없는</div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /card -->
+
+      <div class="word-bank">
+        <div class="bank-label">WORD BANK</div>
+        <div class="chips" id="bank1">
+          <div class="word-chip" draggable="true" data-word="colorful"      ondragstart="onDragStart(event,this)">colorful</div>
+          <div class="word-chip" draggable="true" data-word="unforgettable" ondragstart="onDragStart(event,this)">unforgettable</div>
+          <div class="word-chip" draggable="true" data-word="attract"       ondragstart="onDragStart(event,this)">attract</div>
+          <div class="word-chip" draggable="true" data-word="breathtaking"  ondragstart="onDragStart(event,this)">breathtaking</div>
+          <div class="word-chip" draggable="true" data-word="anniversary"   ondragstart="onDragStart(event,this)">anniversary</div>
+          <div class="word-chip" draggable="true" data-word="marvel"        ondragstart="onDragStart(event,this)">marvel</div>
+        </div>
+      </div>
+
+      <div class="btn-wrap">
+        <button class="check-btn" id="checkBtn1" onclick="checkSlide1()">정답 확인 ✓</button>
+      </div>
+    </div><!-- /left-col -->
+  </div><!-- /layout1 -->
+</div><!-- /slide1 -->
+
+
+<!-- ══════════════════════════════════════════
+     SLIDE 2
+══════════════════════════════════════════ -->
+<div class="slide" id="slide2">
+  <div class="slide-header">
+    <p>Read the sentences and write the correct phrases in the blanks.</p>
+    <p class="instruction-ko">다음 문장을 읽고, 빈칸에 알맞은 구문을 찾아 쓰세요.</p>
+  </div>
+
+  <div class="layout" id="layout2">
+    <div class="left-col">
+
+      <!-- Sentences with underline inputs -->
+      <div class="card">
+
+        <div class="sentence-row">
+          <span class="s-num">1</span>
+          <span>The festival</span>
+          <input class="phrase-input" id="pi1" data-answer="took place"
+                 placeholder="           " oninput="checkAllTyped()" />
+          <span>in the town square last spring.</span>
+        </div>
+
+        <div class="sentence-row">
+          <span class="s-num">2</span>
+          <span>The fireworks</span>
+          <input class="phrase-input" id="pi2" data-answer="looked like"
+                 placeholder="           " oninput="checkAllTyped()" />
+          <span>colorful flowers blooming in the night sky.</span>
+        </div>
+
+        <div class="sentence-row">
+          <span class="s-num">3</span>
+          <input class="phrase-input" id="pi3" data-answer="Hundreds of"
+                 placeholder="           " oninput="checkAllTyped()" />
+          <span>tourists visited the breathtaking palace that week.</span>
+        </div>
+
+        <div class="sentence-row">
+          <span class="s-num">4</span>
+          <span>Athletes from many countries</span>
+          <input class="phrase-input" id="pi4" data-answer="took part in"
+                 placeholder="              " oninput="checkAllTyped()" />
+          <span>the colorful parade.</span>
+        </div>
+
+      </div><!-- /card -->
+
+      <!-- Phrase bank (display-only, past tense forms shown) -->
+      <div class="phrase-bank">
+        <div class="phrase-label">PHRASE BANK</div>
+        <div class="chips">
+          <span class="phrase-tag">looked like</span>
+          <span class="phrase-tag">took part in</span>
+          <span class="phrase-tag">Hundreds of</span>
+          <span class="phrase-tag">took place</span>
+        </div>
+      </div>
+
+      <div class="btn-wrap">
+        <button class="check-btn" id="checkBtn2" onclick="checkSlide2()">정답 확인 ✓</button>
+      </div>
+    </div><!-- /left-col -->
+
+    <div class="right-col card" id="rightCol2">
+      <div class="panel-title">📖 정답 및 해설</div>
+
+      <div class="answer-item">
+        <div class="ans-num orange">1</div>
+        <div>
+          <div class="ans-wordline"><span class="ans-word">take place</span><span class="ans-korean">개최되다, 일어나다</span></div>
+          <div class="ans-example">The festival <strong>took place</strong> in the town square last spring.</div>
+          <div class="ans-def">축제는 지난봄 마을 광장에서 개최되었습니다.</div>
+        </div>
+      </div>
+
+      <div class="answer-item">
+        <div class="ans-num orange">2</div>
+        <div>
+          <div class="ans-wordline"><span class="ans-word">look like</span><span class="ans-korean">~처럼 보이다</span></div>
+          <div class="ans-example">The fireworks <strong>looked like</strong> colorful flowers blooming in the night sky.</div>
+          <div class="ans-def">불꽃놀이는 밤하늘에 피어나는 다채로운 꽃처럼 보였습니다.</div>
+        </div>
+      </div>
+
+      <div class="answer-item">
+        <div class="ans-num orange">3</div>
+        <div>
+          <div class="ans-wordline"><span class="ans-word">hundreds of</span><span class="ans-korean">수백의</span></div>
+          <div class="ans-example"><strong>Hundreds of</strong> tourists visited the breathtaking palace that week.</div>
+          <div class="ans-def">그 주에 수백 명의 관광객들이 숨막히는 궁궐을 방문했습니다.</div>
+        </div>
+      </div>
+
+      <div class="answer-item">
+        <div class="ans-num orange">4</div>
+        <div>
+          <div class="ans-wordline"><span class="ans-word">take part in</span><span class="ans-korean">~에 참가하다</span></div>
+          <div class="ans-example">Athletes from many countries <strong>took part in</strong> the colorful parade.</div>
+          <div class="ans-def">여러 나라의 운동선수들이 다채로운 퍼레이드에 참가했습니다.</div>
+        </div>
+      </div>
+
+    </div><!-- /right-col -->
+  </div><!-- /layout2 -->
+</div><!-- /slide2 -->
+
+<!-- Words to Review (report modal) -->
+<div class="review-overlay" id="reviewOverlay">
+  <div class="review-box">
+    <button class="review-close-btn" id="reviewCloseBtn">✕</button>
+    <div class="review-title">📝 Words to Review</div>
+    <div class="review-celebration" id="reviewCelebration">
+      <div class="review-fireworks">🎉</div>
+      <div class="review-celebration-text">Perfect! 모두 맞혔어요!</div>
+    </div>
+    <div class="review-section" id="reviewWordsSection">
+      <div class="review-section-title">1. Words</div>
+      <div id="reviewWordsList"></div>
+    </div>
+    <div class="review-section" id="reviewPhrasesSection">
+      <div class="review-section-title">2. Phrases</div>
+      <div id="reviewPhrasesList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── 페이지 진입 1초 후 VC_01.mp3 자동 재생 ── */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const aud = new Audio('VC_01.mp3');
+    aud.play().catch(()=>{});
+  }, 1000);
+});
+
+/* ═══════════════════════════════════════
+   SLIDE SWITCH
+═══════════════════════════════════════ */
+function showSlide(n) {
+  document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('slide' + n).classList.add('active');
+  document.getElementById('navBtn' + n).classList.add('active');
+  updateNextPageBtn(n);
+}
+
+/* Bottom-right nav button: "다음 문제" on Slide 1 (goes to Slide 2).
+   On Slide 2 it stays hidden until checkSlide2() reveals "결과 확인". */
+function updateNextPageBtn(n) {
+  const btn = document.getElementById('nextPageBtn');
+  btn.style.display = 'none'; // hidden until the slide's "정답 확인" reveals it
+  if (n === 1) {
+    btn.textContent = '다음 문제';
+    btn.onclick = () => {
+      showSlide(2);
+      setTimeout(() => {
+        const aud = new Audio('VC_02.mp3');
+        aud.play().catch(()=>{});
+      }, 1000);
+    };
+  }
+}
+
+/* ═══════════════════════════════════════
+   REVEAL SOUND EFFECT (정답 및 해설 노출 시)
+═══════════════════════════════════════ */
+function playRevealSound() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ac = new AC();
+  const t = ac.currentTime;
+  [660, 880].forEach((freq, i) => {
+    const dt = t + i * 0.12;
+    const osc = ac.createOscillator(), g = ac.createGain();
+    osc.type = 'triangle'; osc.frequency.value = freq;
+    g.gain.setValueAtTime(0, dt);
+    g.gain.linearRampToValueAtTime(0.25, dt + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, dt + 0.3);
+    osc.connect(g); g.connect(ac.destination);
+    osc.start(dt); osc.stop(dt + 0.3);
+  });
+}
+
+/* Celebration sound for a perfect score (low "boom" + sparkly high notes) */
+function playFireworksSound() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ac = new AC();
+  const t = ac.currentTime;
+
+  const boom = ac.createOscillator(), boomGain = ac.createGain();
+  boom.type = 'sine';
+  boom.frequency.setValueAtTime(130, t);
+  boom.frequency.exponentialRampToValueAtTime(40, t + 0.35);
+  boomGain.gain.setValueAtTime(0.5, t);
+  boomGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+  boom.connect(boomGain); boomGain.connect(ac.destination);
+  boom.start(t); boom.stop(t + 0.4);
+
+  [1046.5, 1318.5, 1568, 1760, 2093].forEach((freq, i) => {
+    const dt = t + 0.15 + i * 0.07;
+    const osc = ac.createOscillator(), g = ac.createGain();
+    osc.type = 'triangle'; osc.frequency.value = freq;
+    g.gain.setValueAtTime(0, dt);
+    g.gain.linearRampToValueAtTime(0.22, dt + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, dt + 0.3);
+    osc.connect(g); g.connect(ac.destination);
+    osc.start(dt); osc.stop(dt + 0.3);
+  });
+}
+
+/* ═══════════════════════════════════════
+   WORDS TO REVIEW — data + report modal
+═══════════════════════════════════════ */
+const VOCAB_INFO = {
+  anniversary:   { korean: '기념일',               example: "We celebrated our parents' 30th wedding anniversary last weekend." },
+  attract:       { korean: '끌어당기다, 매료시키다', example: "The bright colors attract many insects to the flower." },
+  colorful:      { korean: '다채로운, 화려한',       example: "The market was full of colorful fruits and vegetables." },
+  breathtaking:  { korean: '숨막히는, 장관인',       example: "The sunset over the ocean was truly breathtaking." },
+  marvel:        { korean: '경탄하다, 놀라워하다',   example: "Visitors marvel at the size of the ancient statue." },
+  unforgettable: { korean: '잊을 수 없는',           example: "Meeting my favorite singer in person was unforgettable." }
+};
+const PHRASE_INFO = {
+  'took place':   { label: 'take place',   korean: '개최되다, 일어나다', example: 'The festival took place in the town square last spring.' },
+  'looked like':  { label: 'look like',    korean: '~처럼 보이다',       example: 'The fireworks looked like colorful flowers blooming in the night sky.' },
+  'Hundreds of':  { label: 'hundreds of',  korean: '수백의',             example: 'Hundreds of tourists visited the breathtaking palace that week.' },
+  'took part in': { label: 'take part in', korean: '~에 참가하다',       example: 'Athletes from many countries took part in the colorful parade.' }
+};
+let wrongWords = [];
+let wrongPhrases = [];
+
+function renderReviewList(container, items, emptyMsg) {
+  container.innerHTML = items.length
+    ? items.map(it => `
+        <div class="review-item">
+          <div class="review-word">${it.label}<span class="review-korean">${it.korean}</span></div>
+          <div class="review-example">${it.example}</div>
+        </div>`).join('')
+    : `<div class="review-empty">${emptyMsg}</div>`;
+}
+
+function openReviewReport() {
+  document.getElementById('nextPageBtn').style.display = 'none';
+
+  const allCorrect = wrongWords.length === 0 && wrongPhrases.length === 0;
+  document.getElementById('reviewCelebration').classList.toggle('show', allCorrect);
+  document.getElementById('reviewWordsSection').style.display = allCorrect ? 'none' : '';
+  document.getElementById('reviewPhrasesSection').style.display = allCorrect ? 'none' : '';
+
+  if (allCorrect) {
+    playFireworksSound();
+    if (window.speechSynthesis) {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance('Perfect!!');
+      u.lang = 'en-US'; u.rate = 0.95;
+      speechSynthesis.speak(u);
+    }
+  } else {
+    renderReviewList(
+      document.getElementById('reviewWordsList'),
+      wrongWords.map(w => ({ label: w.word, korean: w.korean, example: w.example })),
+      '복습할 단어가 없어요! 🎉'
+    );
+    renderReviewList(
+      document.getElementById('reviewPhrasesList'),
+      wrongPhrases.map(p => ({ label: p.phrase, korean: p.korean, example: p.example })),
+      '복습할 구문이 없어요! 🎉'
+    );
+  }
+  document.getElementById('reviewOverlay').classList.add('open');
+}
+
+document.getElementById('reviewCloseBtn').addEventListener('click', () => {
+  document.getElementById('reviewOverlay').classList.remove('open');
+  const nextBtn = document.getElementById('nextPageBtn');
+  nextBtn.textContent = 'NEXT';
+  nextBtn.onclick = () => { location.href = '08_Language Focus.html'; };
+  nextBtn.style.display = 'flex';
+});
+
+/* ═══════════════════════════════════════
+   VOICE (speech synthesis)
+═══════════════════════════════════════ */
+function speakAnswer(word, definitionEn) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u1 = new SpeechSynthesisUtterance(word);
+  u1.lang = 'en-US'; u1.rate = 0.9;
+  const u2 = new SpeechSynthesisUtterance(definitionEn);
+  u2.lang = 'en-US'; u2.rate = 0.92;
+  speechSynthesis.speak(u1);
+  speechSynthesis.speak(u2);
+}
+
+/* ═══════════════════════════════════════
+   SLIDE 1 — DRAG & DROP
+═══════════════════════════════════════ */
+let dragSrc = null;
+
+function onDragStart(event, el) {
+  dragSrc = { el, from: 'bank' };
+  el.classList.add('dragging');
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData('text/plain', el.dataset.word);
+}
+
+function allowDrop(event) {
+  event.preventDefault();
+  event.currentTarget.classList.add('drag-over');
+}
+
+function onDragLeave(el) {
+  el.classList.remove('drag-over');
+}
+
+function onDrop(event, dropEl) {
+  event.preventDefault();
+  dropEl.classList.remove('drag-over');
+  const word = event.dataTransfer.getData('text/plain');
+  if (!word) return;
+
+  // return existing word to bank
+  if (dropEl.dataset.current) returnToBank(dropEl.dataset.current);
+
+  // if dragging from another zone, clear it
+  if (dragSrc && dragSrc.from === 'zone' && dragSrc.el !== dropEl) {
+    dragSrc.el.textContent = 'drop here';
+    dragSrc.el.classList.remove('filled');
+    delete dragSrc.el.dataset.current;
+    dragSrc.el.draggable = false;
+    dragSrc.el.removeAttribute('ondragstart');
+  }
+
+  // place word
+  dropEl.textContent = word;
+  dropEl.dataset.current = word;
+  dropEl.classList.add('filled');
+  dropEl.draggable = true;
+  dropEl.setAttribute('ondragstart', `onDragStartZone(event,this)`);
+
+  if (dragSrc && dragSrc.from === 'bank') {
+    dragSrc.el.classList.add('used');
+  }
+  if (dragSrc && dragSrc.el) dragSrc.el.classList.remove('dragging');
+  dragSrc = null;
+
+  checkAllDropped();
+}
+
+function onDragStartZone(event, el) {
+  dragSrc = { el, from: 'zone' };
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData('text/plain', el.dataset.current);
+}
+
+// click filled zone to return to bank
+document.addEventListener('click', function(e) {
+  const el = e.target;
+  if (el.classList.contains('drop-zone') && el.classList.contains('filled')
+      && !el.classList.contains('correct') && !el.classList.contains('wrong')) {
+    returnToBank(el.dataset.current);
+    el.textContent = 'drop here';
+    el.classList.remove('filled');
+    delete el.dataset.current;
+    el.draggable = false;
+    checkAllDropped();
+  }
+});
+
+function returnToBank(word) {
+  const chip = document.querySelector(`#bank1 [data-word="${word}"]`);
+  if (chip) chip.classList.remove('used');
+}
+
+function checkAllDropped() {
+  const zones = document.querySelectorAll('#slide1 .drop-zone');
+  const all = [...zones].every(z => z.dataset.current);
+  document.getElementById('checkBtn1').classList.toggle('show', all);
+}
+
+function checkSlide1() {
+  wrongWords = [];
+  document.querySelectorAll('#slide1 .drop-zone').forEach(zone => {
+    const ok = zone.dataset.current === zone.dataset.answer;
+    zone.classList.remove('filled');
+    zone.classList.add(ok ? 'correct' : 'wrong');
+    zone.draggable = false;
+    zone.removeAttribute('ondragover');
+    zone.removeAttribute('ondrop');
+    zone.removeAttribute('ondragleave');
+    if (!ok) {
+      zone.textContent = zone.dataset.answer;
+      const info = VOCAB_INFO[zone.dataset.answer] || {};
+      wrongWords.push({ word: zone.dataset.answer, korean: info.korean || '', example: info.example || '' });
+    }
+  });
+  document.querySelectorAll('#bank1 [draggable]').forEach(c => {
+    c.draggable = false; c.style.cursor = 'default';
+  });
+  document.getElementById('checkBtn1').classList.remove('show');
+  document.querySelectorAll('#slide1 .row-answer').forEach(el => el.classList.add('show'));
+  document.querySelectorAll('#slide1 .def-speak-btn').forEach(el => el.classList.add('show'));
+  playRevealSound();
+  document.getElementById('nextPageBtn').style.display = 'flex';
+}
+
+/* ═══════════════════════════════════════
+   SLIDE 2 — WRITE-IN
+═══════════════════════════════════════ */
+function checkAllTyped() {
+  const inputs = document.querySelectorAll('#slide2 .phrase-input');
+  const all = [...inputs].every(i => i.value.trim() !== '');
+  document.getElementById('checkBtn2').classList.toggle('show', all);
+}
+
+function checkSlide2() {
+  wrongPhrases = [];
+  document.querySelectorAll('#slide2 .phrase-input').forEach(input => {
+    const answer = input.dataset.answer;
+    const typed  = input.value.trim();
+    const ok     = typed === answer;
+    input.classList.add(ok ? 'correct' : 'wrong');
+    if (!ok) {
+      input.value = answer; // show correct answer on wrong
+      const info = PHRASE_INFO[answer] || {};
+      wrongPhrases.push({ phrase: info.label || answer, korean: info.korean || '', example: info.example || '' });
+    }
+    input.disabled = true;
+  });
+  document.getElementById('checkBtn2').classList.remove('show');
+  document.getElementById('rightCol2').classList.add('visible');
+  playRevealSound();
+
+  const nextBtn = document.getElementById('nextPageBtn');
+  nextBtn.textContent = '결과 확인';
+  nextBtn.style.display = 'flex';
+  nextBtn.onclick = openReviewReport;
+}
+</script>
+
+<button id="nextPageBtn" style="position:fixed;bottom:24px;right:28px;z-index:9999;display:flex;align-items:center;gap:8px;background:rgba(255,200,60,0.92);border:none;border-radius:12px;padding:12px 26px;color:#1a2040;font-size:1rem;font-weight:bold;font-family:Arial,sans-serif;letter-spacing:0.03em;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,0.4);">다음 문제</button>
+<script>updateNextPageBtn(1);</script>
+
+</body>
+</html>

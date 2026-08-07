@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Passage Study</title>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 100vw; height: 100vh; overflow: hidden;
+      background: linear-gradient(145deg, #0d1b3e 0%, #1a2f5a 45%, #0f2040 100%);
+      font-family: 'Arial', sans-serif; display: flex; flex-direction: column;
+    }
+    /* ── Header ── */
+    .header {
+      flex: 0 0 auto; position: relative; display: flex; align-items: center; justify-content: center;
+      padding: 12px 32px 10px; background: rgba(0,0,20,0.48);
+      border-bottom: 2px solid rgba(255,200,60,0.25);
+    }
+    .activity-title {
+      color: #fff; font-size: 1.28rem; font-family: 'Georgia', serif;
+      font-weight: bold; letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    .slide-indicator { position: absolute; right: 32px; color: #ffe082; font-size: 0.86rem; letter-spacing: 0.08em; }
+    /* ── Layout ── */
+    .main { flex: 1 1 0; display: flex; overflow: hidden; }
+    .passage-panel {
+      flex: 0 0 53%; background: rgba(255,255,255,0.97);
+      border-right: 2px solid rgba(255,200,60,0.2); display: flex; flex-direction: column;
+    }
+    .passage-content {
+      flex: 1 1 0; overflow-y: auto; padding: 28px 24px 16px 34px;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .passage-content::-webkit-scrollbar { width: 6px; }
+    .passage-content::-webkit-scrollbar-track { background: #e8eaf0; }
+    .passage-content::-webkit-scrollbar-thumb { background: #7090c0; border-radius: 3px; }
+    .para { font-size: calc(1.18rem + 1pt); line-height: 2.1; color: #1a2040; margin-bottom: 10px; text-indent: 1.8em; }
+    .para.para-tight { line-height: 1.65; }
+    .para:last-child { margin-bottom: 0; }
+    .sent { cursor: pointer; border-radius: 3px; padding: 0 2px; transition: background 0.12s; }
+    .sent:hover  { background: rgba(255,200,60,0.18); }
+    .sent.chunk-read { box-shadow: inset 0 -2px 0 rgba(100,210,140,0.55); }
+    .sent.active { background: rgba(255,200,60,0.3); }
+    .vocab { color: #c85a00; font-weight: bold; text-decoration: underline dotted 2px; cursor: pointer; border-radius: 3px; padding: 0 2px; transition: background 0.15s, color 0.15s; }
+    .vocab:hover:not(.done):not(.vocab-active) { background: #fff0d0; color: #a03000; }
+    .vocab.vocab-active { background: #ffe082; color: #7a3000; box-shadow: 0 0 0 2px #ff8c00; }
+    .vocab.done { color: #1a2040; text-decoration: none; font-weight: normal; cursor: default; }
+    .vocab.wrong-flash { animation: wrongFlash 0.45s ease; }
+    @keyframes wrongFlash { 0%,100%{background:transparent;} 40%{background:#ffd0d0;color:#c00;} }
+    /* ── Note buttons ── */
+    .note-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 17px; height: 17px; background: #e05c00; border: none; border-radius: 50%;
+      color: #fff; font-size: 0.6rem; cursor: pointer; vertical-align: super; margin-right: 3px;
+      transition: transform 0.15s; box-shadow: 0 1px 4px rgba(0,0,0,0.25); line-height: 1;
+    }
+    .note-btn:hover { background: #c04000; transform: scale(1.18); }
+    .note-btn.active-expl { background: #ff8c00; box-shadow: 0 0 0 3px rgba(255,200,60,0.5); }
+    .note-btn.spk-hidden { visibility: hidden; pointer-events: none; }
+    .slash { color: #ffb74d; font-weight: bold; margin: 0 1px; }
+    @keyframes slideInRight { from{opacity:0;transform:translateX(24px);} to{opacity:1;transform:translateX(0);} }
+    @keyframes slideInLeft  { from{opacity:0;transform:translateX(-24px);}to{opacity:1;transform:translateX(0);} }
+    .passage-content.anim-right { animation: slideInRight 0.32s cubic-bezier(0.22,1,0.36,1); }
+    .passage-content.anim-left  { animation: slideInLeft  0.32s cubic-bezier(0.22,1,0.36,1); }
+    /* ── Right panel ── */
+    .right-panel { flex: 1 1 0; display: flex; flex-direction: column; padding: 14px 16px 12px; overflow: hidden; }
+    .stage-panel { flex: 1 1 0; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+    /* ── Vocab stage ── */
+    .vocab-progress { flex: 0 0 auto; text-align: right; font-size: 0.78rem; color: #ffe082; letter-spacing: 0.06em; }
+    .instr-row {
+      flex: 0 0 auto; background: rgba(255,255,255,0.08);
+      border-left: 5px solid rgba(255,200,60,0.65); border-radius: 10px;
+      padding: 12px 14px 12px 16px;
+    }
+    .instr-en { font-size: 1.33rem; font-weight: 700; color: #fff; line-height: 1.4; }
+    .instr-kr { font-size: 0.9rem; color: rgba(200,220,255,0.75); margin-top: 5px; line-height: 1.6; }
+    .vocab-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: rgba(255,255,255,0.45); gap: 10px; }
+    .vocab-placeholder .icon { font-size: 2.2rem; }
+    .vocab-placeholder p { font-size: 0.9rem; line-height: 1.65; }
+    .vocab-quiz-top {
+      flex: 0 0 auto; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 14px; padding: 14px 16px 12px; display: none; flex-direction: column; gap: 9px;
+      animation: fadeSlideIn 0.35s cubic-bezier(0.22,1,0.36,1) forwards;
+    }
+    .vocab-quiz-top.visible { display: flex; }
+    .quiz-word { font-size: 1.7rem; font-weight: bold; color: #ffe082; font-family: 'Georgia', serif; text-align: center; }
+    .quiz-instr { font-size: 1.0rem; color: rgba(255,255,255,0.7); text-align: center; }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 2px; }
+    .choice-btn {
+      background: rgba(255,255,255,0.12); border: 1.5px solid rgba(255,255,255,0.22);
+      border-radius: 10px; padding: 9px 6px; color: #fff; font-size: 1.0rem; cursor: pointer; text-align: center;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .choice-btn:hover:not(:disabled) { background: rgba(255,255,255,0.22); border-color: rgba(255,220,80,0.6); transform: translateY(-1px); }
+    .choice-btn.correct { background: rgba(60,180,80,0.35); border-color: #4caf50; color: #b9f6b0; font-weight: bold; }
+    .choice-btn.wrong   { background: rgba(220,50,50,0.3);  border-color: #ef5350; color: #ffc9c9; }
+    .choice-btn:disabled { cursor: default; }
+    .retry-msg { text-align: center; color: #ff8a65; font-size: 1.0rem; font-weight: bold; letter-spacing: 0.08em; display: none; }
+    .retry-msg.visible { display: block; animation: retryPop 0.3s cubic-bezier(0.22,1,0.36,1); }
+    @keyframes retryPop { 0%{transform:scale(0.7);opacity:0;} 100%{transform:scale(1);opacity:1;} }
+    .vocab-quiz-bottom {
+      flex: 1 1 0; min-height: 0; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,200,60,0.25);
+      border-radius: 14px; padding: 14px 16px; display: none; flex-direction: column; gap: 8px;
+      overflow-y: auto; animation: fadeSlideIn 0.4s cubic-bezier(0.22,1,0.36,1) forwards;
+    }
+    .vocab-quiz-bottom.visible { display: flex; }
+    .ex-header { display: flex; align-items: center; gap: 10px; }
+    .speak-btn {
+      background: rgba(255,200,60,0.2); border: 1.5px solid rgba(255,200,60,0.5);
+      border-radius: 50%; width: 36px; height: 36px; flex-shrink: 0;
+      cursor: pointer; font-size: 1.0rem; color: #ffe082;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s, transform 0.12s;
+    }
+    .speak-btn:hover { background: rgba(255,200,60,0.38); transform: scale(1.1); }
+    .revealed-word { font-size: 1.18rem; font-weight: bold; color: #ffe082; font-family: 'Georgia', serif; }
+    .ex-label { font-size: 0.72rem; color: rgba(255,255,255,0.5); letter-spacing: 0.1em; text-transform: uppercase; }
+    .ex-en { font-size: 1.08rem; color: rgba(255,255,255,0.92); line-height: 1.65; }
+    .ex-en b { color: #ffe082; }
+    .ex-ko { font-size: 1.0rem; color: rgba(200,220,255,0.78); line-height: 1.6; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .vocab-all-done { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+    .vocab-all-done.visible { display: flex; animation: fadeSlideIn 0.5s ease forwards; }
+    .vocab-all-done .trophy { font-size: 2.5rem; }
+    .vocab-all-done h2 { color: #ffe082; font-size: 1.2rem; font-family: 'Georgia', serif; }
+    .vocab-all-done p  { color: rgba(255,255,255,0.65); font-size: 0.88rem; line-height: 1.6; }
+    /* ── Highlight stage ── */
+    .hl-instr {
+      flex: 0 0 auto; background: rgba(255,200,60,0.12); border: 1px solid rgba(255,200,60,0.3);
+      border-radius: 10px; padding: 11px 15px; color: rgba(255,255,255,0.88); font-size: 0.9rem; line-height: 1.6;
+    }
+    .hl-instr b { color: #ffe082; }
+    .hl-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: rgba(255,255,255,0.4); gap: 10px; }
+    .hl-placeholder .icon { font-size: 2.0rem; }
+    .hl-placeholder p { font-size: 0.88rem; line-height: 1.6; }
+    .hl-info-card {
+      flex: 1 1 0; min-height: 0; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,200,60,0.3);
+      border-radius: 14px; padding: 20px 18px; display: none; flex-direction: column; gap: 14px;
+      overflow-y: auto; animation: fadeUp 0.3s ease;
+    }
+    .hl-info-card.visible { display: flex; }
+    .hl-chunk-block { display: flex; flex-direction: column; gap: 10px; }
+    .hl-chunk-row { display: flex; align-items: baseline; gap: 10px; }
+    .hl-chunk-label { font-size: 0.74rem; color: #ffb74d; font-weight: bold; letter-spacing: 0.05em; flex: 0 0 62px; white-space: nowrap; }
+    .hl-chunk-en { font-size: 1.05rem; color: rgba(255,255,255,0.92); line-height: 1.6; }
+    .hl-chunk-ko { font-size: 0.97rem; color: rgba(190,215,255,0.85); line-height: 1.6; }
+    .hl-info-block { display: flex; flex-direction: column; gap: 10px; }
+    .hl-label-row { display: flex; align-items: center; gap: 10px; }
+    .hl-label-badge {
+      background: rgba(255,200,60,0.25); border: 1.5px solid rgba(255,200,60,0.55);
+      border-radius: 20px; padding: 5px 20px;
+      font-size: 1.0rem; font-weight: bold; color: #ffe082;
+    }
+    .hl-label-sub { font-size: 0.88rem; color: rgba(255,255,255,0.48); letter-spacing: 0.04em; }
+    .hl-phrase-en {
+      font-size: 1.08rem; color: rgba(255,255,255,0.7); line-height: 1.5;
+      font-style: italic; border-left: 2px solid rgba(255,200,60,0.35); padding-left: 10px;
+    }
+    .hl-phrase-ko { font-size: 1.0rem; font-weight: bold; color: #ffe082; font-family: 'Georgia', serif; }
+    .hl-progress { font-size: 0.78rem; color: rgba(255,255,255,0.36); text-align: right; letter-spacing: 0.06em; }
+    .hl-done-wrap { flex: 0 0 auto; display: none; justify-content: flex-end; padding-top: 4px; }
+    /* ── Stage instruction ── */
+    .stage-instruction {
+      flex: 0 0 auto; background: rgba(255,200,60,0.12); border: 1px solid rgba(255,200,60,0.3);
+      border-radius: 10px; padding: 12px 16px; color: rgba(255,255,255,0.88); font-size: 0.92rem; line-height: 1.6;
+    }
+    .stage-instruction b { color: #ffe082; }
+    /* ── TF / Q&A quiz (한 칸 안에 여러 문제가 함께 표시됨) ── */
+    .tf-area {
+      flex: 1 1 0; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px; padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px;
+      justify-content: flex-start; overflow-y: auto;
+    }
+    /* 영어 지시문: 상단 고정 지시문(.instr-en)과 같은 서체, 문제와 한 줄 간격 */
+    .quiz-title {
+      font-size: 1.05rem; font-weight: 700; color: #ffe082;
+      font-family: 'Arial', sans-serif; font-style: normal;
+      margin-bottom: 1.5em;
+    }
+    #quizItemsWrap { display: flex; flex-direction: column; gap: 20px; }
+    .tf-item  { display: flex; flex-direction: column; gap: 9px; }
+    .tf-q-row { display: flex; align-items: flex-start; gap: 8px; }
+    .tf-num { flex: 0 0 auto; min-width: 22px; height: 22px; padding: 0 6px; background: rgba(255,200,60,0.2); border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: bold; color: #ffe082; margin-top: 3px; }
+    .tf-q    { font-size: 1.2rem; color: rgba(255,255,255,0.9); line-height: 1.6; flex: 1; }
+    .tf-btn-row { display: flex; gap: 10px; padding-left: 28px; }
+    .tf-btn {
+      background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.22);
+      border-radius: 8px; padding: 7px 28px; color: #fff; font-size: 1.05rem; font-weight: bold;
+      cursor: pointer; transition: background 0.13s, border-color 0.13s, transform 0.1s;
+    }
+    .tf-btn:hover:not(:disabled) { background: rgba(255,255,255,0.2); border-color: rgba(255,220,80,0.6); transform: translateY(-1px); }
+    .tf-btn.result-correct { background: rgba(60,180,80,0.35); border-color: #4caf50; color: #b9f6b0; }
+    .tf-btn.result-wrong   { background: rgba(220,50,50,0.3);  border-color: #ef5350; color: #ffc9c9; }
+    .tf-btn:disabled { cursor: default; transform: none; }
+    .tf-feedback { font-size: 0.9rem; font-weight: bold; padding-left: 28px; min-height: 20px; }
+    .tf-feedback.ok { color: #69f0ae; }
+    .tf-feedback.ng { color: #ff8a65; }
+    .quiz-expl {
+      font-size: 0.86rem; color: rgba(200,255,200,0.88); line-height: 1.6;
+      background: rgba(60,180,80,0.12); border: 1px solid rgba(60,180,80,0.28);
+      border-radius: 8px; padding: 9px 12px; display: none; animation: fadeUp 0.3s ease;
+    }
+    /* ── 4지선다 객관식 (Slide 2), 보기 한 줄에 두 개씩 ── */
+    .qmcq-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      padding-left: 28px;
+    }
+    .qmcq-grid.qmcq-grid-1col { grid-template-columns: 1fr; }
+    .qmcq-btn {
+      background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.22);
+      border-radius: 8px; padding: 9px 14px; color: #fff; font-size: 1.0rem; font-weight: bold;
+      cursor: pointer; text-align: left; transition: background 0.13s, border-color 0.13s, transform 0.1s;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .qmcq-btn:hover:not(:disabled) { background: rgba(255,255,255,0.2); border-color: rgba(255,220,80,0.6); transform: translateY(-1px); }
+    .qmcq-btn.result-correct { background: rgba(60,180,80,0.35); border-color: #4caf50; color: #b9f6b0; }
+    .qmcq-btn.result-wrong   { background: rgba(220,50,50,0.3);  border-color: #ef5350; color: #ffc9c9; }
+    .qmcq-btn:disabled { cursor: default; transform: none; }
+    .qmcq-letter {
+      flex: 0 0 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.15);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; font-weight: bold; color: #ffe082;
+    }
+    /* ── Expl stage ── */
+    .expl-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: rgba(255,255,255,0.4); gap: 10px; }
+    .expl-placeholder .icon { font-size: 2.0rem; }
+    .expl-placeholder p { font-size: 0.88rem; line-height: 1.6; }
+    .expl-card {
+      flex: 1 1 0; min-height: 0; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 14px; padding: 14px 16px; display: none; flex-direction: column; gap: 8px;
+      overflow-y: auto; animation: fadeUp 0.35s cubic-bezier(0.22,1,0.36,1);
+    }
+    .expl-card.visible { display: flex; }
+    .expl-badge { display: inline-block; background: rgba(255,200,60,0.22); border: 1px solid rgba(255,200,60,0.4); border-radius: 6px; padding: 3px 10px; font-size: 0.72rem; color: #ffe082; letter-spacing: 0.08em; text-transform: uppercase; align-self: flex-start; }
+    .expl-key      { font-size: 1.2rem; font-weight: bold; color: #ffe082; font-family: 'Georgia', serif; }
+    .expl-sentence { font-size: 0.87rem; color: rgba(255,255,255,0.58); font-style: italic; line-height: 1.5; border-left: 2px solid rgba(255,200,60,0.3); padding-left: 10px; }
+    .expl-en       { font-size: 0.97rem; color: rgba(255,255,255,0.9); line-height: 1.6; }
+    .expl-en b     { color: #ffe082; }
+    .divider       { height: 1px; background: rgba(255,255,255,0.1); flex-shrink: 0; }
+    .expl-ko       { font-size: 0.91rem; color: rgba(190,215,255,0.85); line-height: 1.72; white-space: pre-line; }
+    .expl-done-wrap { flex: 0 0 auto; display: none; justify-content: flex-end; padding-top: 4px; }
+    /* ── Shared continue button ── */
+    .continue-btn {
+      background: rgba(255,200,60,0.85); border: none; border-radius: 10px;
+      color: #1a2040; font-size: 0.9rem; font-weight: bold; padding: 10px 22px;
+      cursor: pointer; transition: background 0.15s, transform 0.1s; display: none;
+    }
+    .continue-btn:hover { background: #ffe082; transform: scale(1.05); }
+    /* ── Nav ── */
+    .nav-bar { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 7px 32px 8px; background: rgba(0,0,20,0.32); border-top: 1px solid rgba(255,200,60,0.15); }
+    .nav-btn { width: 42px; height: 42px; background: rgba(255,200,60,0.14); border: 1.5px solid rgba(255,200,60,0.38); border-radius: 10px; color: #ffe082; font-size: 1.25rem; cursor: pointer; transition: background 0.15s, transform 0.12s; display: flex; align-items: center; justify-content: center; }
+    .nav-btn:hover:not(:disabled) { background: rgba(255,200,60,0.28); transform: scale(1.08); }
+    .nav-btn:disabled { opacity: 0.28; cursor: default; transform: none; }
+    .slide-dots { display: flex; gap: 8px; align-items: center; }
+    .slide-dot { width: 9px; height: 9px; background: rgba(255,200,60,0.22); border-radius: 50%; border: 1px solid rgba(255,200,60,0.4); cursor: pointer; transition: background 0.2s, transform 0.15s; }
+    .slide-dot.active { background: #ffe082; transform: scale(1.35); }
+    @keyframes fadeUp      { from{opacity:0;transform:translateY(10px);}  to{opacity:1;transform:translateY(0);} }
+    @keyframes fadeSlideIn { from{opacity:0;transform:translateY(12px);} to{opacity:1;transform:translateY(0);} }
+    /* ── ARTT next button ── */
+    .artt-btn {
+      position: fixed; bottom: 28px; right: 28px;
+      background: linear-gradient(135deg, rgba(255,200,60,0.92), rgba(255,150,20,0.92));
+      border: none; border-radius: 14px; padding: 13px 24px;
+      color: #1a2040; font-size: 1.0rem; font-weight: bold; letter-spacing: 0.04em;
+      cursor: pointer; display: none; align-items: center; gap: 10px;
+      box-shadow: 0 6px 20px rgba(255,200,60,0.38);
+      transition: box-shadow 0.18s, transform 0.15s; z-index: 50;
+    }
+    .artt-btn.show { display: flex; animation: fadeUp 0.45s cubic-bezier(0.22,1,0.36,1); }
+    .artt-btn:hover { box-shadow: 0 8px 28px rgba(255,200,60,0.6); transform: translateY(-2px) scale(1.03); }
+    .artt-btn .artt-icon { font-size: 1.15rem; }
+    /* ── Annotation popup ── */
+    .annot-popup { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.88); z-index:9999; align-items:center; justify-content:center; }
+    .annot-popup.open { display:flex; }
+    .annot-box { background:#0f1e3a; border:1px solid rgba(255,200,60,0.3); border-radius:20px; padding:30px 46px 26px; max-width:760px; width:93%; position:relative; box-shadow:0 24px 70px rgba(0,0,0,0.65); }
+    .annot-close-btn { position:absolute; top:16px; right:18px; background:rgba(255,255,255,0.1); border:none; border-radius:50%; width:32px; height:32px; color:rgba(255,255,255,0.65); font-size:1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background 0.15s; }
+    .annot-close-btn:hover { background:rgba(255,255,255,0.22); }
+    .annot-badge { font-size:0.74rem; color:rgba(255,200,60,0.65); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:14px; }
+    .annot-sent-wrap { position:relative; padding:72px 0 92px; }
+    .annot-sentence { font-size:1.95rem; color:#fff; line-height:1.5; font-family:'Georgia',serif; position:relative; z-index:1; }
+    #annot-svg { position:absolute; top:0; left:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+    .annot-status-bar { font-size:0.8rem; color:rgba(255,255,255,0.42); text-align:center; margin-top:12px; letter-spacing:0.06em; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<div class="header">
+  <div class="activity-title">Passage Study</div>
+  <div class="slide-indicator" id="slideIndicator">1 / 2</div>
+</div>
+
+<div class="main">
+  <div class="passage-panel">
+    <div class="passage-content" id="passageContent"></div>
+  </div>
+  <div class="right-panel">
+
+    <!-- Fixed instruction row (always visible) -->
+    <div class="instr-row">
+      <div class="instr-en">Read each passage and follow the directions.</div>
+    </div>
+
+    <!-- Stage 0: Vocab -->
+    <div class="stage-panel" id="stageVocab">
+      <div class="vocab-progress" id="vocabProgress">0 / 0 단어 완료</div>
+      <div class="vocab-placeholder" id="vocabPlaceholder">
+        <div class="icon">📖</div>
+        <p>지문에서 <b style="color:#ffe082;">주황색 단어</b>를<br>클릭해서 뜻을 맞혀 보세요!</p>
+      </div>
+      <div class="vocab-quiz-top" id="vocabQuizTop">
+        <div class="quiz-word" id="vocabWord"></div>
+        <div class="quiz-instr">Choose the Korean meaning.</div>
+        <div class="choices" id="vocabChoices"></div>
+        <div class="retry-msg" id="vocabRetry">Try again!</div>
+      </div>
+      <div class="vocab-quiz-bottom" id="vocabQuizBottom">
+        <div class="ex-header">
+          <button class="speak-btn" id="vocabSpeakBtn">🔊</button>
+          <div class="revealed-word" id="vocabRevWord"></div>
+        </div>
+        <div class="ex-label">Example</div>
+        <div class="ex-en" id="vocabExEn"></div>
+        <div class="ex-ko" id="vocabExKo"></div>
+      </div>
+      <div class="vocab-all-done" id="vocabAllDone">
+        <div class="trophy">🎉</div>
+        <h2>단어 학습 완료!</h2>
+        <p id="vocabAllDoneMsg">잠시 후 다음 단계로<br>넘어가요!</p>
+      </div>
+    </div>
+
+    <!-- Stage 1: Chunk (끊어읽기 강제) -->
+    <div class="stage-panel" id="stageHL" style="display:none">
+      <div class="hl-instr">📌 지문의 <b>모든 문장</b>을 클릭해서 끊어읽기와 해석을 확인해 보세요!</div>
+      <div class="hl-placeholder" id="hlPlaceholder">
+        <div class="icon">👆</div>
+        <p>지문의 문장을<br>클릭하면 끊어읽기와 해석이 나타나요.</p>
+      </div>
+      <div class="hl-info-card" id="hlInfoCard">
+        <div class="hl-chunk-block">
+          <div class="hl-chunk-row"><span class="hl-chunk-label">끊어읽기</span><span class="hl-chunk-en" id="hlChunkEn"></span></div>
+          <div class="hl-chunk-row"><span class="hl-chunk-label">직독직해</span><span class="hl-chunk-ko" id="hlChunkKo"></span></div>
+        </div>
+        <div class="hl-info-block" id="hlInfoBlock" style="display:none">
+          <div class="divider"></div>
+          <div class="hl-label-row" id="hlLabelRow">
+            <span class="hl-label-badge" id="hlLabelBadge">소재</span>
+            <span class="hl-label-sub" id="hlLabelSub"></span>
+          </div>
+          <div class="hl-phrase-en" id="hlPhraseEn"></div>
+          <div class="hl-phrase-ko" id="hlPhraseKo"></div>
+        </div>
+        <div class="hl-progress" id="hlProgress">0 / 0</div>
+      </div>
+      <div class="hl-done-wrap" id="hlDoneWrap">
+        <button class="continue-btn" id="hlDoneBtn" style="display:inline-block;">문제 풀기 →</button>
+      </div>
+    </div>
+
+    <!-- Stage 2: Quiz (Slide 1 = TF ×3, Slide 2 = short-answer Q&amp;A ×2), 모두 한 칸에 표시 -->
+    <div class="stage-panel" id="stageTF" style="display:none">
+      <div class="stage-instruction">단락을 꼼꼼히 읽고 아래 문제를 풀어 보세요.</div>
+      <div class="tf-area">
+        <div class="quiz-title" id="quizTitle">Read and choose T or F.</div>
+        <div id="quizItemsWrap"></div>
+      </div>
+    </div>
+
+    <!-- Stage 3: Explanations -->
+    <div class="stage-panel" id="stageExpl" style="display:none">
+      <div class="stage-instruction" id="explInstr">🔊 주황색 <b>스피커 버튼</b>을 모두 클릭해서 설명을 들어 보세요!</div>
+      <div class="expl-placeholder" id="explPlaceholder">
+        <div class="icon">👆</div>
+        <p>지문의 <span style="color:#ffe082;">🔊</span> 버튼을<br>클릭하면 설명이 나타나요.</p>
+      </div>
+      <div class="expl-card" id="explCard">
+        <div class="expl-badge">Key Expression</div>
+        <div class="expl-key"      id="explKey"></div>
+        <div class="expl-sentence" id="explSentence"></div>
+        <div class="expl-en"       id="explEn"></div>
+        <div class="divider"></div>
+        <div class="expl-ko"       id="explKo"></div>
+      </div>
+      <div class="expl-done-wrap" id="explDoneWrap">
+        <button class="continue-btn" id="explDoneBtn" style="display:inline-block;">✅ 다 확인했어요</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="nav-bar">
+  <button class="nav-btn" id="prevBtn" disabled>&#8592;</button>
+  <div class="slide-dots" id="slideDots"></div>
+  <button class="nav-btn" id="nextBtn" style="display:none;">&#8594;</button>
+</div>
+
+<!-- Annotation popup -->
+<div class="annot-popup" id="annotPopup">
+  <div class="annot-box">
+    <button class="annot-close-btn" id="annotCloseBtn">✕</button>
+    <div class="annot-badge">Key Expression · Slide 1</div>
+    <div class="annot-sent-wrap" id="annotWrap">
+      <div class="annot-sentence">
+        The <span id="an-fs">festival</span> <span id="an-tp">takes place</span> <span id="an-in">in</span> Albuquerque<span id="an-cm">,</span> New Mexico.
+      </div>
+      <svg id="annot-svg"></svg>
+    </div>
+    <div class="annot-status-bar" id="annotStatusBar">▶ 재생 준비 중...</div>
+  </div>
+</div>
+
+<script>
+// ── Voice cache ──
+let _voices = [];
+function cacheVoices(){ _voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; }
+if(window.speechSynthesis){ cacheVoices(); window.speechSynthesis.onvoiceschanged = cacheVoices; }
+function pickVoice(keywords, fallback){
+  const en = _voices.filter(v => v.lang.startsWith('en'));
+  return en.find(v => keywords.some(k => v.name.toLowerCase().includes(k))) || fallback || en[0] || null;
+}
+
+// ── 페이지 진입 1초 후 음원 자동 재생 ──
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const aud = new Audio('Passage study.mp3');
+    aud.play().catch(()=>{});
+  }, 1000);
+});
+
+// ── Data ──
+const VOCAB={
+  balloon:{display:'balloon',pattern:/\b(balloons?)\b/g,korean:'풍선',distractors:['연','비행기','구름'],exEn:'The children laughed as colorful <b>balloons</b> flew into the sky.',exKo:'형형색색의 풍선들이 하늘로 날아가자 아이들이 웃음을 터뜨렸다.'},
+  october:{display:'October',pattern:/\bOctober\b/g,korean:'10월',distractors:['4월','7월','12월'],exEn:'The leaves turn orange and red every <b>October</b>.',exKo:'나뭇잎들은 매년 10월이 되면 주황색과 빨간색으로 물든다.'},
+  anniversary:{display:'anniversary',pattern:/\banniversary\b/gi,korean:'기념일',distractors:['방송국','기념품','전통'],exEn:'The school celebrated its 100th <b>anniversary</b> with a big party.',exKo:'그 학교는 100주년 기념일을 성대한 파티로 축하했다.'},
+  attract:{display:'attract',pattern:/\battracted?\b/gi,korean:'끌어들이다',distractors:['내쫓다','기억하다','무시하다'],exEn:'The bright flowers <b>attract</b> many butterflies to the garden.',exKo:'밝은 꽃들이 많은 나비들을 정원으로 끌어들인다.'},
+  unforgettable:{display:'unforgettable',pattern:/\bunforgettable\b/gi,korean:'잊을 수 없는',distractors:['지루한','평범한','불편한'],exEn:'Our trip to Jeju Island was an <b>unforgettable</b> experience.',exKo:'제주도 여행은 잊을 수 없는 경험이었다.'},
+  colorful:{display:'colorful',pattern:/\bcolorful\b/gi,korean:'다채로운, 형형색색의',distractors:['단조로운','투명한','어두운'],exEn:'The market was filled with <b>colorful</b> fruits and vegetables.',exKo:'시장은 형형색색의 과일과 채소들로 가득했다.'},
+  float:{display:'float',pattern:/\bfloats?\b/gi,korean:'떠다니다, 뜨다',distractors:['가라앉다','사라지다','폭발하다'],exEn:'The leaves floated gently on the surface of the pond.',exKo:'나뭇잎들이 연못 표면 위에서 부드럽게 떠다녔다.'},
+  breathtaking:{display:'breathtaking',pattern:/\bbreathtaking\b/gi,korean:'숨이 멎을 듯한, 경이로운',distractors:['지루한','평범한','무서운'],exEn:'The view from the mountain top was absolutely <b>breathtaking</b>.',exKo:'산 정상에서 바라본 경치는 정말 숨이 멎을 듯했다.'},
+  marvel:{display:'marvel',pattern:/\bmarvels?\b/gi,korean:'경탄하다, 감탄하다',distractors:['무시하다','걱정하다','잊다'],exEn:'Visitors marvel at the beauty of the ancient temple.',exKo:'방문객들은 그 고대 사원의 아름다움에 감탄한다.'},
+  character:{display:'character',pattern:/\bcharacters?\b/gi,korean:'캐릭터, 등장인물',distractors:['배경','줄거리','장면'],exEn:'Children love to dress up as their favorite cartoon <b>characters</b>.',exKo:'아이들은 자신이 좋아하는 만화 캐릭터로 분장하는 것을 좋아한다.'},
+  firework:{display:'firework',pattern:/\bfireworks?\b/gi,korean:'불꽃놀이',distractors:['폭풍','지진','무지개'],exEn:'The night sky lit up with colorful <b>fireworks</b>.',exKo:'밤하늘이 형형색색의 불꽃놀이로 밝아졌다.'},
+};
+const SLIDE_VOCAB=[['balloon','october','anniversary','attract'],['colorful','breathtaking','float','marvel','character','unforgettable']];
+
+const EXPL={
+  s1a:{key:'takes place',sentence:'The festival takes place in Albuquerque, New Mexico.',en:'<b>takes place</b>: to happen; to be held in a location',ko:'"take place"는 "열리다, 개최되다"라는 뜻이에요.\n행사나 이벤트가 특정 장소에서 열릴 때 써요.\n예) "The concert takes place in Seoul."',audio:'sample sentence_01.mp3'},
+  s2a:{key:'take part in',sentence:'Only 13 hot air balloons took part in the first event.',en:'<b>take part in</b>: to participate in or join an activity or event',ko:'"take part in"은 "~에 참가하다"라는 뜻이에요.\n행사나 활동에 참여할 때 사용하는 표현이에요.\n예) "Many students took part in the contest."'},
+  s2b:{key:'grow into',sentence:'Finally, it grew into the big festival it is today.',en:'<b>grow into</b>: to develop or change into something over time',ko:'"grow into"는 "~로 성장하다, 발전하다"라는 뜻이에요.\n시간이 지나면서 더 크거나 나은 상태로 변화할 때 써요.\n예) "The small shop grew into a large company."'},
+  s3a:{key:'take to the skies',sentence:'Hundreds of balloons take to the skies together in the Rio Grande Valley at the sunrise.',en:'<b>take to the skies</b>: to rise up and fly into the air',ko:'"take to the skies"는 "하늘로 날아오르다"라는 뜻이에요.\n비행기, 새, 열기구 등이 하늘 위로 오를 때 사용해요.\n예) "The birds took to the skies at dawn."'},
+  s3b:{key:'marvel at',sentence:'As the balloons float in the sky, people marvel at the beauty of the world.',en:'<b>marvel at</b>: to feel great surprise or admiration for something',ko:'"marvel at"는 "~에 감탄하다, 경이로워하다"라는 뜻이에요.\n대상의 아름다움이나 놀라움에 감동할 때 써요.'},
+  s3c:{key:'popular among',sentence:'The event with specially shaped balloons is popular among children.',en:'<b>popular among</b>: liked or enjoyed especially by a particular group of people',ko:'"popular among ~"는 "~ 사이에서 인기 있는"이라는 뜻이에요.\n특정 집단에게 사랑받거나 좋아하는 대상을 나타낼 때 써요.'},
+};
+const SLIDES=[
+  {paragraphs:[[
+    {id:'s1s1',text:'Do you dream of a sky with bright colors, big balloons, and pure joy?',chunked:'Do you dream of a sky / with bright colors, big balloons, / and pure joy?',trans:'당신은 꿈꾸나요 / 밝은 색깔들과 커다란 풍선들로 가득한 하늘을 / 그리고 순수한 기쁨을?'},
+    {id:'s1s2',text:'Then, visit the Albuquerque International Balloon Fiesta!',chunked:'Then, / visit the Albuquerque International Balloon Fiesta!',trans:'그렇다면, / 앨버커키 국제 풍선 축제를 방문하세요!',info:{label:'소재',labelSub:'Subject',phrase:'the Albuquerque International Balloon Fiesta',ko:'앨버커키 국제 풍선 축제'}},
+    {id:'s1s3',speakerKey:'s1a',text:'The festival takes place in Albuquerque, New Mexico.',chunked:'The festival takes place / in Albuquerque, New Mexico.',trans:'이 축제는 열립니다 / 뉴멕시코주 앨버커키에서.'},
+    {id:'s1s4',text:'It lasts nine days every October.',chunked:'It lasts / nine days / every October.',trans:'그것은 지속됩니다 / 9일 동안 / 매년 10월마다.',info:{label:'시기',labelSub:'Time',phrase:'nine days every October',ko:'매년 10월 9일간'}},
+    {id:'s1s5',text:'It is the largest hot air balloon festival in the world.',chunked:'It is / the largest hot air balloon festival / in the world.',trans:'그것은 ~입니다 / 세계 최대의 열기구 축제가 / 세상에서.',info:{label:'특징',labelSub:'Feature',phrase:'the largest hot air balloon festival in the world',ko:'세계 최대의 열기구 축제'}}
+  ],[
+    {id:'s2s1',text:'The festival was first held in 1972.',chunked:'The festival was first held / in 1972.',trans:'이 축제는 처음 열렸습니다 / 1972년에.',info:{label:'시작 연도',labelSub:'Year',phrase:'in 1972',ko:'1972년에'}},
+    {id:'s2s2',text:'It was for the 50th anniversary of a local radio station.',chunked:'It was / for the 50th anniversary / of a local radio station.',trans:'그것은 ~을 위한 것이었습니다 / 50주년 기념으로 / 지역 라디오 방송국의.',info:{label:'유래',labelSub:'Origin',phrase:'for the 50th anniversary of a local radio station',ko:'지역 라디오 방송국의 50주년 기념으로'}},
+    {id:'s2s3',speakerKey:'s2a',text:'Only 13 hot air balloons took part in the first event.',chunked:'Only 13 hot air balloons / took part / in the first event.',trans:'단 13개의 열기구만 / 참가했습니다 / 첫 번째 행사에.'},
+    {id:'s2s4',text:'Soon, it attracted people from all over the world.',chunked:'Soon, / it attracted people / from all over the world.',trans:'곧, / 그것은 사람들을 끌어들였습니다 / 전 세계 각지에서.'},
+    {id:'s2s5',speakerKey:'s2b',text:'Finally, it grew into the big festival it is today.',chunked:'Finally, / it grew / into the big festival / it is today.',trans:'마침내, / 그것은 성장했습니다 / 큰 축제로 / 오늘날의.'}
+  ]],mcqs:[
+    {q:'What is the topic of the second paragraph?',options:['How the festival started and has grown over time.','The exact location of the festival each year.','The different foods sold at the festival.','The rules for flying a hot air balloon.'],answer:'How the festival started and has grown over time.',expl:"둘째 단락은 'The festival was first held in 1972... Finally, it grew into the big festival it is today.'처럼 축제가 언제, 왜 시작되었고 오늘날처럼 어떻게 커졌는지를 설명하고 있어요. → 정답은 'How the festival started and has grown over time.'예요!",stack:true}
+  ]},
+
+  {paragraphs:[[
+    {id:'s3s1',text:'The main event is the Mass Ascension.',chunked:'The main event is / the Mass Ascension.',trans:'주요 행사는 / 매스 어센션(열기구 일제 이륙)입니다.',info:{label:'주요 행사',labelSub:'Main Event',phrase:'the Mass Ascension',ko:'매스 어센션(열기구 일제 이륙)'}},
+    {id:'s3s2',speakerKey:'s3a',text:'Hundreds of balloons take to the skies together in the Rio Grande Valley at the sunrise.',chunked:'Hundreds of balloons / take to the skies together / in the Rio Grande Valley / at the sunrise.',trans:'수백 개의 풍선들이 / 하늘로 함께 날아오릅니다 / 리오그란데 밸리에서 / 일출에.'},
+    {id:'s3s3',text:'The sky becomes a big colorful canvas.',chunked:'The sky becomes / a big colorful canvas.',trans:'하늘은 변합니다 / 크고 다채로운 캔버스로.',info:{label:'묘사',labelSub:'Description',phrase:'a big colorful canvas',ko:'크고 다채로운 캔버스'}},
+    {id:'s3s4',text:'It is a breathtaking sight.',chunked:'It is / a breathtaking sight.',trans:'그것은 ~입니다 / 숨이 멎을 듯한 광경.'},
+    {id:'s3s5',speakerKey:'s3b',text:'As the balloons float in the sky, people marvel at the beauty of the world.',chunked:'As the balloons float in the sky, / people marvel / at the beauty of the world.',trans:'풍선들이 하늘에 떠다니면서, / 사람들은 감탄합니다 / 세상의 아름다움에.'},
+    {id:'s3s5b',text:'More than 800,000 visitors come to enjoy this amazing festival every year.',chunked:'More than 800,000 visitors / come to enjoy / this amazing festival / every year.',trans:'80만 명 이상의 방문객이 / 즐기러 옵니다 / 이 놀라운 축제를 / 매년.'}
+  ],[
+    {id:'s3s6',text:'There are also other events.',chunked:'There are also / other events.',trans:'또한 있습니다 / 다른 행사들도.'},
+    {id:'s3s7',speakerKey:'s3c',text:'The event with specially shaped balloons is popular among children.',chunked:'The event with specially shaped balloons / is popular / among children.',trans:'특수 모양 열기구가 있는 행사는 / 인기가 많습니다 / 아이들 사이에서.'},
+    {id:'s3s8',text:'Some balloons look like animals, such as dogs and tigers.',chunked:'Some balloons look like animals, / such as dogs and tigers.',trans:'일부 열기구들은 동물처럼 보입니다, / 개나 호랑이 같은.'},
+    {id:'s3s9',text:'Others look like cartoon characters.',chunked:'Others look like / cartoon characters.',trans:'다른 것들은 보입니다 / 만화 캐릭터처럼.'},
+    {id:'s3s10',text:'Visitors can walk around balloons and ask pilots questions.',chunked:'Visitors can walk around balloons / and ask pilots questions.',trans:'방문객들은 열기구 주변을 걸어다닐 수 있고 / 조종사에게 질문할 수 있습니다.'},
+    {id:'s3s11',text:'People can also enjoy live music and delicious food at the festival.',chunked:'People can also enjoy live music / and delicious food / at the festival.',trans:'사람들은 또한 즐길 수 있습니다 라이브 음악을 / 그리고 맛있는 음식을 / 축제에서.'},
+    {id:'s3s12',text:'At night, people can enjoy the Balloon Glow.',chunked:'At night, / people can enjoy the Balloon Glow.',trans:'밤에는, / 사람들이 벌룬 글로우를 즐길 수 있습니다.',info:{label:'야간 행사',labelSub:'Night Event',phrase:'people can enjoy the Balloon Glow',ko:'사람들이 벌룬 글로우를 즐길 수 있습니다'}},
+    {id:'s3s13',text:'The balloons light up the dark sky.',chunked:'The balloons light up / the dark sky.',trans:'열기구들이 밝힙니다 / 어두운 하늘을.'}
+  ],[
+    {id:'s3s14',text:'So, if you get a chance, visit the Albuquerque International Balloon Fiesta.',chunked:'So, if you get a chance, / visit the Albuquerque International Balloon Fiesta.',trans:'그러니, 기회가 된다면, / 앨버커키 국제 풍선 축제를 방문해 보세요.'},
+    {id:'s3s15',text:'It will be an unforgettable experience.',chunked:'It will be / an unforgettable experience.',trans:'그것은 ~일 것입니다 / 잊지 못할 경험이.'}
+  ]],mcqs:[
+    {q:"In the passage, what does 'a big colorful canvas' refer to?",options:['The sky filled with hundreds of colorful balloons.','A painting sold at the festival.','The tents where visitors rest.','The clothes that the pilots wear.'],answer:'The sky filled with hundreds of colorful balloons.',expl:"바로 앞 문장에서 'Hundreds of balloons take to the skies together... at the sunrise.'라고 했어요. 그 풍선들로 가득해진 하늘을 'a big colorful canvas(크고 다채로운 캔버스)'에 비유한 거예요. → 정답은 'The sky filled with hundreds of colorful balloons.'예요!",stack:true}
+  ]}
+];
+
+// ── Helpers ──
+function getSents(para){return Array.isArray(para)?para:para.sents;}
+const SENT_MAP={};
+SLIDES.forEach(sl=>sl.paragraphs.forEach(p=>getSents(p).forEach(s=>{SENT_MAP[s.id]=s;})));
+
+// Stages: 0=Vocab, 1=Chunk(끊어읽기 강제), 2=TF/MCQ, 3=Expl
+function freshState(si){
+  const allSents=SLIDES[si].paragraphs.flatMap(p=>getSents(p));
+  const spkTotal=allSents.filter(s=>s.speakerKey).length;
+  return{stage:0,vocabDone:new Set(),wrongCounts:{},currentWord:null,
+         spkClicked:new Set(),spkTotal,quizAnswers:null,
+         chunkClicked:new Set(),chunkTotal:allSents.length,chunkLastId:null};
+}
+const STATE=SLIDES.map((_,i)=>freshState(i));
+let curSlide=0,activeSentId=null,allSlidesCompleted=false;
+const $=id=>document.getElementById(id);
+
+const passageContent=$('passageContent'),slideIndicator=$('slideIndicator');
+const prevBtn=$('prevBtn'),nextBtn=$('nextBtn'),slideDots=$('slideDots');
+const stageVocab=$('stageVocab'),stageHL=$('stageHL'),stageTF=$('stageTF'),stageExpl=$('stageExpl');
+const vocabProgress=$('vocabProgress'),vocabPlaceholder=$('vocabPlaceholder');
+const vocabQuizTop=$('vocabQuizTop'),vocabWord=$('vocabWord'),vocabChoices=$('vocabChoices'),vocabRetry=$('vocabRetry');
+const vocabQuizBottom=$('vocabQuizBottom'),vocabSpeakBtn=$('vocabSpeakBtn'),vocabRevWord=$('vocabRevWord');
+const vocabExEn=$('vocabExEn'),vocabExKo=$('vocabExKo'),vocabAllDone=$('vocabAllDone'),vocabAllDoneMsg=$('vocabAllDoneMsg');
+const hlPlaceholder=$('hlPlaceholder'),hlInfoCard=$('hlInfoCard');
+const hlChunkEn=$('hlChunkEn'),hlChunkKo=$('hlChunkKo'),hlInfoBlock=$('hlInfoBlock');
+const hlLabelRow=$('hlLabelRow'),hlLabelBadge=$('hlLabelBadge');
+const hlLabelSub=$('hlLabelSub'),hlPhraseEn=$('hlPhraseEn'),hlPhraseKo=$('hlPhraseKo');
+const hlProgress=$('hlProgress'),hlDoneWrap=$('hlDoneWrap'),hlDoneBtn=$('hlDoneBtn');
+const quizTitle=$('quizTitle'),quizItemsWrap=$('quizItemsWrap');
+const explInstr=$('explInstr'),explPlaceholder=$('explPlaceholder'),explCard=$('explCard');
+const explKey=$('explKey'),explSentence=$('explSentence'),explEn=$('explEn'),explKo=$('explKo');
+const explDoneWrap=$('explDoneWrap'),explDoneBtn=$('explDoneBtn');
+
+SLIDES.forEach((_,i)=>{
+  const d=document.createElement('div');
+  d.className='slide-dot'+(i===0?' active':'');
+  d.addEventListener('click',()=>goTo(i,i>curSlide?1:-1));
+  slideDots.appendChild(d);
+});
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function vocabHtml(text,si,doneSet,usedSet){
+  let r=esc(text);
+  SLIDE_VOCAB[si].forEach(k=>{
+    const v=VOCAB[k];
+    const cls=doneSet.has(k)?'vocab done':'vocab';
+    r=r.replace(v.pattern,m=>{
+      if(usedSet.has(k))return m;
+      usedSet.add(k);
+      return `<span class="${cls}" data-word="${k}">${m}</span>`;
+    });
+  });
+  return r;
+}
+function fmtSlash(s){return s.replace(/ \/ /g,' <span class="slash">/</span> ');}
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=0|Math.random()*(i+1);[b[i],b[j]]=[b[j],b[i]];}return b;}
+const QMCQ_LETTERS=['a','b','c','d'];
+function tts(t,rate=0.88){if(!window.speechSynthesis)return null;const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=rate;speechSynthesis.cancel();speechSynthesis.speak(u);return u;}
+const STAGE_KR=[
+  '주요 단어를 익혀 봅시다.',
+  '문장을 끊어 읽으며 의미를 확인해 봅시다.',
+  '지문을 읽고 문제를 풀어 봅시다.',
+  '주요 표현의 설명을 들어 봅시다.',
+];
+function showStage(n){
+  [stageVocab,stageHL,stageTF,stageExpl].forEach((el,i)=>{el.style.display=i===n?'flex':'none';});
+  const instrKrEl=document.getElementById('instrKr');
+  if(instrKrEl)instrKrEl.textContent=STAGE_KR[n]||'';
+}
+
+function renderSlide(si,dir){
+  curSlide=si;
+  const slide=SLIDES[si],st=STATE[si];
+  // At stage>=1 vocab is all done
+  const allDone=new Set(st.stage>=1?SLIDE_VOCAB[si]:[]);
+  const usedVocab=new Set();
+  let html='';
+  slide.paragraphs.forEach(para=>{
+    const sents=getSents(para);
+    const tight=!Array.isArray(para)&&para.tight;
+    html+=`<div class="para${tight?' para-tight':''}">`;
+    sents.forEach(sent=>{
+      const read=st.stage===1&&st.chunkClicked.has(sent.id)?' chunk-read':'';
+      html+=`<span class="sent${read}" data-id="${sent.id}">`;
+      if(sent.speakerKey){const h=st.stage<3?' spk-hidden':'';html+=`<button class="note-btn${h}" data-key="${sent.speakerKey}">🔊</button>`;}
+      html+=vocabHtml(sent.text,si,allDone,usedVocab)+'</span> ';
+    });
+    html+='</div>';
+  });
+  passageContent.classList.remove('anim-right','anim-left');
+  passageContent.innerHTML=html;
+  void passageContent.offsetWidth;
+  if(dir===1)passageContent.classList.add('anim-right');
+  if(dir===-1)passageContent.classList.add('anim-left');
+  activeSentId=null;
+  slideIndicator.textContent=`${si+1} / ${SLIDES.length}`;
+  prevBtn.disabled=si===0;
+  if(allSlidesCompleted){nextBtn.style.display='flex';nextBtn.disabled=false;}
+  document.querySelectorAll('.slide-dot').forEach((d,i)=>d.classList.toggle('active',i===si));
+  passageContent.querySelectorAll('.sent').forEach(s=>s.addEventListener('click',()=>onSentClick(s)));
+  passageContent.querySelectorAll('.note-btn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();onSpeakerClick(b);}));
+  if(st.stage===0)passageContent.querySelectorAll('.vocab:not(.done)').forEach(v=>v.addEventListener('click',e=>{e.stopPropagation();onVocabClick(v);}));
+  showStage(st.stage);
+  refreshPanel(si);
+}
+
+// Slide 1: TF ×3 / Slide 2: 4지선다 객관식 ×2 — 모두 한 칸(quizItemsWrap)에 함께 표시
+function renderQuizStage(si){
+  const slide=SLIDES[si],st=STATE[si];
+  const items=slide.tfs||slide.mcqs, isTF=!!slide.tfs;
+  if(!st.quizAnswers)st.quizAnswers=new Array(items.length).fill(null);
+
+  quizTitle.textContent=isTF?'Read and choose T or F.':'Read and choose the correct answer.';
+  quizItemsWrap.innerHTML='';
+
+  items.forEach((item,idx)=>{
+    const row=document.createElement('div');
+    row.className='tf-item';
+    const prior=st.quizAnswers[idx];
+
+    if(isTF){
+      row.innerHTML=`
+        <div class="tf-q-row"><div class="tf-num">Q${idx+1}</div><div class="tf-q">${item.q}</div></div>
+        <div class="tf-btn-row">
+          <button class="tf-btn" data-val="T">T</button>
+          <button class="tf-btn" data-val="F">F</button>
+        </div>
+        <div class="tf-feedback"></div>
+        <div class="quiz-expl"></div>`;
+      quizItemsWrap.appendChild(row);
+      const btnT=row.querySelector('[data-val="T"]'),btnF=row.querySelector('[data-val="F"]');
+      const fb=row.querySelector('.tf-feedback'),explEl=row.querySelector('.quiz-expl');
+      const applyResult=val=>{
+        [btnT,btnF].forEach(b=>{
+          b.disabled=true;
+          if(b.dataset.val===item.answer)b.classList.add('result-correct');
+          else if(b.dataset.val===val)b.classList.add('result-wrong');
+        });
+        fb.textContent=val===item.answer?'✅ 정답!':`❌ 정답: ${item.answer}`;
+        fb.className=val===item.answer?'tf-feedback ok':'tf-feedback ng';
+        if(item.expl){explEl.textContent=item.expl;explEl.style.display='block';}
+      };
+      if(prior!=null)applyResult(prior);
+      else{
+        btnT.addEventListener('click',()=>onQuizAnswer(si,idx,'T',applyResult));
+        btnF.addEventListener('click',()=>onQuizAnswer(si,idx,'F',applyResult));
+      }
+    }else{
+      const optsHtml=item.options.map((opt,oi)=>`<button class="qmcq-btn" data-val="${opt}"><span class="qmcq-letter">${QMCQ_LETTERS[oi]}</span>${opt}</button>`).join('');
+      row.innerHTML=`
+        <div class="tf-q-row"><div class="tf-num">Q${idx+1}</div><div class="tf-q">${item.q}</div></div>
+        <div class="qmcq-grid${item.stack?' qmcq-grid-1col':''}">${optsHtml}</div>
+        <div class="tf-feedback"></div>
+        <div class="quiz-expl"></div>`;
+      quizItemsWrap.appendChild(row);
+      const optBtns=[...row.querySelectorAll('.qmcq-btn')];
+      const fb=row.querySelector('.tf-feedback'),explEl=row.querySelector('.quiz-expl');
+      const applyResult=val=>{
+        optBtns.forEach(b=>{
+          b.disabled=true;
+          if(b.dataset.val===item.answer)b.classList.add('result-correct');
+          else if(b.dataset.val===val)b.classList.add('result-wrong');
+        });
+        fb.textContent=val===item.answer?'✅ 정답!':`❌ 정답: ${item.answer}`;
+        fb.className=val===item.answer?'tf-feedback ok':'tf-feedback ng';
+        if(item.expl){explEl.textContent=item.expl;explEl.style.display='block';}
+      };
+      if(prior!=null)applyResult(prior);
+      else optBtns.forEach(b=>b.addEventListener('click',()=>onQuizAnswer(si,idx,b.dataset.val,applyResult)));
+    }
+  });
+}
+function onQuizAnswer(si,idx,val,applyResult){
+  const st=STATE[si];
+  if(st.quizAnswers[idx]!=null)return;
+  st.quizAnswers[idx]=val;
+  applyResult(val);
+  if(st.quizAnswers.every(a=>a!=null))setTimeout(()=>goStage(3),2400);
+}
+
+function refreshPanel(si){
+  const st=STATE[si];
+  if(st.stage===0){
+    const tot=SLIDE_VOCAB[si].length;
+    vocabProgress.textContent=`${st.vocabDone.size} / ${tot} 단어 완료`;
+    vocabQuizTop.classList.remove('visible'); vocabQuizBottom.classList.remove('visible'); vocabAllDone.classList.remove('visible');
+    vocabPlaceholder.style.display='flex';
+  }else if(st.stage===1){
+    hlProgress.textContent=`${st.chunkClicked.size} / ${st.chunkTotal}`;
+    if(st.chunkClicked.size===0){
+      hlPlaceholder.style.display='flex'; hlInfoCard.classList.remove('visible');
+    }else{
+      hlPlaceholder.style.display='none'; hlInfoCard.classList.add('visible');
+      if(st.chunkLastId)showChunkCard(SENT_MAP[st.chunkLastId]);
+    }
+    hlDoneWrap.style.display=st.chunkClicked.size===st.chunkTotal?'flex':'none';
+  }else if(st.stage===2){
+    renderQuizStage(si);
+  }else if(st.stage===3){
+    updateExplInstr(si); explPlaceholder.style.display='flex'; explCard.classList.remove('visible');
+    explDoneWrap.style.display='none';
+  }
+}
+
+function updateExplInstr(si){
+  const st=STATE[si],done=st.spkClicked.size,tot=st.spkTotal;
+  if(done<tot)explInstr.innerHTML=`🔊 주황색 <b>스피커 버튼</b>을 모두 클릭해서 설명을 들어 보세요! (${done}/${tot})`;
+  else explInstr.innerHTML='✅ 설명을 모두 들었어요! 아래 버튼을 눌러 다음으로 이동하세요.';
+}
+
+// ── Vocab ──
+function onVocabClick(span){
+  const k=span.dataset.word,st=STATE[curSlide];
+  if(st.vocabDone.has(k))return;
+  st.currentWord=k; openVocabQuiz(k);
+}
+function openVocabQuiz(k){
+  const v=VOCAB[k],st=STATE[curSlide];
+  passageContent.querySelectorAll('.vocab').forEach(s=>s.classList.remove('vocab-active'));
+  passageContent.querySelectorAll(`.vocab[data-word="${k}"]`).forEach(s=>s.classList.add('vocab-active'));
+  vocabWord.textContent=v.display; vocabChoices.innerHTML='';
+  shuffle([v.korean,...v.distractors]).forEach(opt=>{
+    const b=document.createElement('button'); b.className='choice-btn'; b.textContent=opt;
+    b.addEventListener('click',()=>onVocabChoice(b,opt,k)); vocabChoices.appendChild(b);
+  });
+  if(!st.wrongCounts[k])st.wrongCounts[k]=0;
+  vocabRetry.classList.remove('visible'); vocabQuizBottom.classList.remove('visible'); vocabAllDone.classList.remove('visible');
+  vocabPlaceholder.style.display='none';
+  vocabQuizTop.classList.remove('visible'); void vocabQuizTop.offsetWidth; vocabQuizTop.classList.add('visible');
+}
+function onVocabChoice(btn,chosen,k){
+  const v=VOCAB[k],st=STATE[curSlide];
+  if(chosen===v.korean){btn.classList.add('correct');disableChoices();vocabRetry.classList.remove('visible');setTimeout(()=>revealVocab(k),400);}
+  else{
+    st.wrongCounts[k]++;
+    if(st.wrongCounts[k]>=2){btn.classList.add('wrong');disableChoices();setTimeout(()=>revealVocab(k),500);}
+    else{btn.classList.add('wrong');btn.disabled=true;vocabRetry.classList.remove('visible');void vocabRetry.offsetWidth;vocabRetry.classList.add('visible');
+      passageContent.querySelectorAll(`.vocab[data-word="${k}"]`).forEach(s=>{s.classList.add('wrong-flash');setTimeout(()=>s.classList.remove('wrong-flash'),450);});}
+  }
+}
+function disableChoices(){vocabChoices.querySelectorAll('.choice-btn').forEach(b=>b.disabled=true);}
+function revealVocab(k){
+  const v=VOCAB[k],st=STATE[curSlide];
+  passageContent.querySelectorAll(`.vocab[data-word="${k}"]`).forEach(s=>{s.classList.remove('vocab-active');s.classList.add('done');});
+  vocabRevWord.textContent=v.display; vocabExEn.innerHTML=v.exEn; vocabExKo.textContent=v.exKo;
+  vocabQuizBottom.classList.remove('visible'); void vocabQuizBottom.offsetWidth; vocabQuizBottom.classList.add('visible');
+  tts(v.display); st.vocabDone.add(k);
+  const tot=SLIDE_VOCAB[curSlide].length;
+  vocabProgress.textContent=`${st.vocabDone.size} / ${tot} 단어 완료`;
+  if(st.vocabDone.size===tot)setTimeout(()=>showVocabComplete(),1500);
+}
+function showVocabComplete(){
+  vocabQuizTop.classList.remove('visible'); vocabQuizBottom.classList.remove('visible'); vocabPlaceholder.style.display='none';
+  vocabAllDone.classList.remove('visible'); void vocabAllDone.offsetWidth; vocabAllDone.classList.add('visible');
+  vocabAllDoneMsg.innerHTML='잠시 후 문장을 하나씩<br>끊어 읽어 볼 거예요.';
+  setTimeout(()=>goStage(1), 2200);
+}
+vocabSpeakBtn.addEventListener('click',()=>{const st=STATE[curSlide];if(st.currentWord)tts(VOCAB[st.currentWord].display);});
+
+// ── Stage transitions ──
+function goStage(n){
+  const st=STATE[curSlide]; st.stage=n;
+  if(n===1){
+    // Re-render passage (vocab words become plain "done" text)
+    renderSlide(curSlide,0);
+    return;
+  }
+  showStage(n);
+  if(n===2){
+    passageContent.querySelectorAll('.vocab').forEach(s=>{s.classList.add('done');s.classList.remove('vocab-active');});
+    renderQuizStage(curSlide);
+  }else if(n===3){
+    passageContent.querySelectorAll('.note-btn').forEach(b=>b.classList.remove('spk-hidden'));
+    updateExplInstr(curSlide); explPlaceholder.style.display='flex'; explCard.classList.remove('visible');
+    explDoneWrap.style.display='none';
+  }
+}
+
+// ── Chunk (끊어읽기) ──
+function showChunkCard(d){
+  hlChunkEn.innerHTML=fmtSlash(d.chunked);
+  hlChunkKo.innerHTML=fmtSlash(d.trans);
+  if(d.info){
+    hlInfoBlock.style.display='flex';
+    hlLabelBadge.textContent=d.info.label; hlLabelSub.textContent=d.info.labelSub;
+    hlPhraseEn.textContent=d.info.phrase; hlPhraseKo.textContent=d.info.ko;
+  }else{
+    hlInfoBlock.style.display='none';
+  }
+}
+function speakQueue(items){
+  if(!window.speechSynthesis||!items.length)return;
+  speechSynthesis.cancel();
+  let i=0;
+  (function next(){
+    if(i>=items.length)return;
+    const item=items[i++];
+    const u=new SpeechSynthesisUtterance(item.text);
+    u.lang='en-US'; u.rate=item.rate||0.88;
+    u.onend=()=>{ if(item.pause)setTimeout(next,item.pause); else next(); };
+    speechSynthesis.speak(u);
+  })();
+}
+function onChunkSentClick(d){
+  const st=STATE[curSlide];
+  st.chunkClicked.add(d.id); st.chunkLastId=d.id;
+  const sentEl=passageContent.querySelector(`.sent[data-id="${d.id}"]`);
+  if(sentEl)sentEl.classList.add('chunk-read');
+  hlPlaceholder.style.display='none';
+  hlInfoCard.classList.remove('visible'); void hlInfoCard.offsetWidth; hlInfoCard.classList.add('visible');
+  showChunkCard(d);
+  hlProgress.textContent=`${st.chunkClicked.size} / ${st.chunkTotal}`;
+  const chunks=d.chunked.split(' / ').map(s=>s.trim()).filter(Boolean);
+  const queue=chunks.map((c,i)=>({text:c,rate:0.88,pause:i<chunks.length-1?380:(d.info?600:0)}));
+  if(d.info)queue.push({text:d.info.phrase,rate:0.82});
+  speakQueue(queue);
+  if(st.chunkClicked.size===st.chunkTotal)hlDoneWrap.style.display='flex';
+}
+hlDoneBtn.addEventListener('click',()=>{ goStage(2); });
+
+// ── Speaker / Expl ──
+function onSpeakerClick(btn){
+  const k=btn.dataset.key,st=STATE[curSlide],data=EXPL[k];
+  passageContent.querySelectorAll('.note-btn').forEach(b=>b.classList.remove('active-expl'));
+  btn.classList.add('active-expl');
+  explKey.textContent=data.key; explSentence.textContent=data.sentence;
+  explEn.innerHTML=data.en; explKo.textContent=data.ko;
+  explPlaceholder.style.display='none';
+  explCard.classList.remove('visible'); void explCard.offsetWidth; explCard.classList.add('visible');
+  st.spkClicked.add(k); updateExplInstr(curSlide);
+  if(k==='s1a'){
+    openAnnotPopup();
+  }else if(data.audio){
+    const aud=new Audio(data.audio); aud.play();
+  }else{
+    tts(data.key.replace(/\s*\(.*?\)/g,'').trim());
+  }
+  if(st.spkClicked.size===st.spkTotal)explDoneWrap.style.display='flex';
+}
+explDoneBtn.addEventListener('click',()=>{
+  if(curSlide<SLIDES.length-1){
+    goTo(curSlide+1,1);
+  }else{
+    if(window.speechSynthesis){
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance('Great!');
+      u.lang='en-US';
+      const v=pickVoice(['female','zira','samantha','susan','victoria','karen','moira','tessa','fiona']);
+      if(v)u.voice=v;
+      speechSynthesis.speak(u);
+    }
+    document.body.style.transition='opacity 0.7s ease';
+    document.body.style.opacity='0';
+    setTimeout(()=>{ window.location.href='05_My Reading Voice.html'; }, 700);
+  }
+});
+
+// ── Sentence click (Chunk stage only) ──
+function onSentClick(span){
+  if(STATE[curSlide].stage!==1)return;
+  const id=span.dataset.id;
+  if(activeSentId===id){span.classList.remove('active');activeSentId=null;return;}
+  if(activeSentId){const p=passageContent.querySelector(`.sent[data-id="${activeSentId}"]`);if(p)p.classList.remove('active');}
+  const d=SENT_MAP[id]; if(!d)return;
+  span.classList.add('active'); activeSentId=id;
+  onChunkSentClick(d);
+}
+
+// ── Navigation ──
+function goTo(si,dir){
+  if(si<0||si>=SLIDES.length)return;
+  speechSynthesis.cancel();
+  renderSlide(si,dir);
+}
+prevBtn.addEventListener('click',()=>goTo(curSlide-1,-1));
+nextBtn.addEventListener('click',()=>{
+  if(curSlide<SLIDES.length-1){
+    goTo(curSlide+1,1);
+  }else{
+    document.body.style.transition='opacity 0.7s ease';
+    document.body.style.opacity='0';
+    setTimeout(()=>{ window.location.href='05_My Reading Voice.html'; }, 700);
+  }
+});
+renderSlide(0,0);
+
+// ─── Annotation popup ───────────────────────────────────────────
+let annotAud=null, annotDone=new Set();
+function openAnnotPopup(){
+  $('annotPopup').classList.add('open');
+  $('annot-svg').innerHTML='';
+  annotDone=new Set();
+  $('annotStatusBar').textContent='▶ 재생 준비 중...';
+  if(annotAud){annotAud.pause();annotAud.removeEventListener('timeupdate',onAnnotTime);annotAud=null;}
+  annotAud=new Audio(EXPL.s1a.audio);
+  annotAud.addEventListener('timeupdate',onAnnotTime);
+  annotAud.addEventListener('canplay',()=>{$('annotStatusBar').textContent='🔊 재생 중...';});
+  annotAud.addEventListener('ended',()=>{$('annotStatusBar').textContent='✅ 재생 완료';});
+  annotAud.play().catch(()=>{$('annotStatusBar').textContent='⚠️ 오디오 파일을 불러올 수 없어요.';});
+}
+function closeAnnotPopup(){
+  $('annotPopup').classList.remove('open');
+  if(annotAud){annotAud.pause();annotAud.removeEventListener('timeupdate',onAnnotTime);annotAud=null;}
+}
+$('annotCloseBtn').addEventListener('click',closeAnnotPopup);
+$('annotPopup').addEventListener('click',e=>{if(e.target===$('annotPopup'))closeAnnotPopup();});
+function annotRelPos(elId){
+  const el=$(elId),svg=$('annot-svg');
+  const sr=svg.getBoundingClientRect(),er=el.getBoundingClientRect();
+  return{x1:er.left-sr.left,y1:er.top-sr.top,x2:er.right-sr.left,y2:er.bottom-sr.top,w:er.width,h:er.height};
+}
+function svgMake(tag,attrs){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));
+  return el;
+}
+function drawAnnotRedUnderline(){
+  const svg=$('annot-svg'),p=annotRelPos('an-tp');
+  const y=p.y2+6,x1=p.x1-2,x2=p.x2+2,len=x2-x1;
+  const line=svgMake('line',{x1,y1:y,x2,y2:y,stroke:'#ff3333','stroke-width':'3.5','stroke-linecap':'round'});
+  line.style.strokeDasharray=len; line.style.strokeDashoffset=len;
+  svg.appendChild(line); line.getBoundingClientRect();
+  line.style.transition='stroke-dashoffset 0.6s ease-out'; line.style.strokeDashoffset='0';
+}
+function drawAnnotHandText(content,anchorId,yBelowBottom,color,fontSize){
+  const svg=$('annot-svg'),p=annotRelPos(anchorId);
+  const x=p.x1,y=p.y2+yBelowBottom;
+  const clipId='ac'+(Date.now()^Math.random()*1e6|0);
+  const cp=svgMake('clipPath',{id:clipId});
+  const cr=svgMake('rect',{x:x-4,y:y-4,width:0,height:fontSize+18});
+  cp.appendChild(cr); svg.appendChild(cp);
+  const text=svgMake('text',{x,y,fill:color,'font-family':'Caveat,cursive','font-size':fontSize,'font-weight':'700','dominant-baseline':'hanging','clip-path':`url(#${clipId})`});
+  text.textContent=content; svg.appendChild(text);
+  const tw=text.getBBox().width,dur=Math.max(600,tw/70*1000),t0=performance.now();
+  (function step(now){const prog=Math.min((now-t0)/dur,1);cr.setAttribute('width',tw*prog+12);if(prog<1)requestAnimationFrame(step);})(t0);
+}
+function drawAnnotAboveText(content,anchorId,yAboveTop,color,fontSize){
+  const svg=$('annot-svg'),p=annotRelPos(anchorId);
+  const x=p.x1,y=p.y1-yAboveTop;
+  const clipId='ac'+(Date.now()^Math.random()*1e6|0);
+  const cp=svgMake('clipPath',{id:clipId});
+  const cr=svgMake('rect',{x:x-4,y:y-fontSize-4,width:0,height:fontSize+12});
+  cp.appendChild(cr); svg.appendChild(cp);
+  const text=svgMake('text',{x,y,fill:color,'font-family':'Caveat,cursive','font-size':fontSize,'font-weight':'700','dominant-baseline':'auto','clip-path':`url(#${clipId})`});
+  text.textContent=content; svg.appendChild(text);
+  const tw=text.getBBox().width,dur=Math.max(500,tw/70*1000),t0=performance.now();
+  (function step(now){const prog=Math.min((now-t0)/dur,1);cr.setAttribute('width',tw*prog+12);if(prog<1)requestAnimationFrame(step);})(t0);
+}
+function drawAnnotSlash(anchorId,color){
+  const svg=$('annot-svg'),p=annotRelPos(anchorId);
+  const x1=p.x2+4,y1=p.y2+4,x2=p.x2+11,y2=p.y1-4;
+  const len=Math.sqrt((x2-x1)**2+(y2-y1)**2);
+  const line=svgMake('line',{x1,y1,x2,y2,stroke:color,'stroke-width':'3','stroke-linecap':'round'});
+  line.style.strokeDasharray=len; line.style.strokeDashoffset=len;
+  svg.appendChild(line); line.getBoundingClientRect();
+  line.style.transition='stroke-dashoffset 0.25s ease-out'; line.style.strokeDashoffset='0';
+}
+function drawAnnotCircle(anchorId,color){
+  const svg=$('annot-svg'),p=annotRelPos(anchorId);
+  const cx=(p.x1+p.x2)/2,cy=(p.y1+p.y2)/2;
+  const rx=p.w/2+13,ry=p.h/2+10;
+  const peri=Math.ceil(2*Math.PI*Math.sqrt((rx*rx+ry*ry)/2));
+  const ell=svgMake('ellipse',{cx,cy,rx,ry,stroke:color,'stroke-width':'3',fill:'none','stroke-linecap':'round'});
+  ell.style.strokeDasharray=peri; ell.style.strokeDashoffset=peri;
+  svg.appendChild(ell); ell.getBoundingClientRect();
+  ell.style.transition='stroke-dashoffset 0.75s ease-out'; ell.style.strokeDashoffset='0';
+}
+function onAnnotTime(){
+  if(!annotAud)return;
+  const t=annotAud.currentTime;
+  if(t>=7  &&!annotDone.has('ul')){annotDone.add('ul');drawAnnotRedUnderline();}
+  if(t>=13 &&!annotDone.has('kr')){annotDone.add('kr');drawAnnotHandText('열리다, 개최되다','an-tp',18,'#ff3333',26);}
+  if(t>=16 &&!annotDone.has('en')){annotDone.add('en');drawAnnotAboveText('= is held','an-tp',12,'#ff3333',24);}
+  if(t>=22 &&!annotDone.has('ci')){annotDone.add('ci');drawAnnotCircle('an-in','#22cc55');}
+  if(t>=36 &&!annotDone.has('cc')){annotDone.add('cc');drawAnnotCircle('an-cm','#22cc55');}
+  if(t>=49 &&!annotDone.has('sf')){annotDone.add('sf');drawAnnotSlash('an-fs','#ffe040');}
+  if(t>=50 &&!annotDone.has('sp')){annotDone.add('sp');drawAnnotSlash('an-tp','#ffe040');}
+}
+</script>
+</body>
+</html>

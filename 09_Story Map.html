@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Story Map 2 — Balloon Fiesta</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 100vw; height: 100vh; overflow: hidden;
+      background: linear-gradient(145deg, #0d1b3e 0%, #1a2f5a 45%, #0f2040 100%);
+      font-family: 'Arial', sans-serif;
+      display: flex; flex-direction: column;
+    }
+
+    /* ── Title bar ── */
+    .title-bar {
+      flex: 0 0 auto;
+      background: rgba(0,0,20,0.70);
+      border-bottom: 1px solid rgba(255,200,60,0.22);
+      padding: 10px 28px 9px;
+      text-align: center;
+    }
+    .story-map-label {
+      color: #ffe082; font-family: 'Georgia', serif; font-weight: bold;
+      font-size: 1.7rem; letter-spacing: 0.18em;
+      margin-top: 6px;
+    }
+
+    /* ── Page instruction box (same format as 08_Language Focus.html) ── */
+    .page-instruction-box {
+      flex: 0 0 auto;
+      margin: 14px 24px 0;
+      background: rgba(0,0,20,0.55);
+      border-left: 5px solid rgba(255,200,60,0.65);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+    .page-instruction-en { font-size: 1.1rem; color: #fff; font-weight: 700; line-height: 1.4; }
+    .page-instruction-ko { font-size: 0.88rem; color: rgba(200,220,255,0.75); font-weight: 400; margin-top: 5px; }
+
+    /* ── Content area (centers the map box on the page) ── */
+    .content-area {
+      flex: 1 1 auto; min-height: 0; overflow-y: auto;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 18px 24px 30px;
+    }
+    .content-area::-webkit-scrollbar { width: 5px; }
+    .content-area::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); }
+    .content-area::-webkit-scrollbar-thumb { background: rgba(255,200,60,0.28); border-radius: 3px; }
+
+    /* ── Map box (same width as Vocabulary Check's centered box) ── */
+    .map-box {
+      width: 100%; max-width: calc(700px + 6cm);
+      flex-shrink: 0;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,200,60,0.18);
+      border-radius: 16px;
+    }
+
+    /* ── Map event subtitle ── */
+    .map-event-title {
+      text-align: center; padding: 10px 16px 9px;
+      color: #ffe082; font-family: 'Georgia', serif; font-weight: bold;
+      font-size: calc(1.05rem + 1pt); letter-spacing: 0.04em;
+      background: rgba(0,0,20,0.22);
+      border-bottom: 1px solid rgba(255,200,60,0.15);
+      border-radius: 16px 16px 0 0;
+    }
+
+    .map-box-content {
+      display: flex; gap: 20px; align-items: flex-start;
+      padding: 18px 20px 22px;
+    }
+    .map-side { flex: 1 1 0; min-width: 0; }
+
+    /* ── Story Map container ── */
+    .story-map { display: flex; flex-direction: column; align-items: center; gap: 0; width: 100%; }
+
+    /* ── Connector ── */
+    .connector {
+      width: 2px; height: 18px; flex-shrink: 0;
+      background: linear-gradient(to bottom, rgba(255,200,60,0.5), rgba(255,200,60,0.1));
+      position: relative;
+    }
+    .connector::after {
+      content: '▼'; position: absolute; bottom: -8px; left: 50%;
+      transform: translateX(-50%); font-size: 0.46rem; color: rgba(255,200,60,0.45);
+    }
+
+    /* ── Map nodes ── */
+    .map-node {
+      width: 100%; border-radius: 12px; padding: 10px 14px 12px;
+      background: #fffde7;
+    }
+    .node-label {
+      font-size: calc(0.72rem + 1pt); font-weight: bold; letter-spacing: 0.12em;
+      text-transform: uppercase; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 5px;
+    }
+
+    .node-what      { border: 2px solid #82b1ff; }
+    .node-what      .node-label { color: #1565c0; }
+    .node-history   { border: 2px solid #ce93d8; }
+    .node-history   .node-label { color: #7b1fa2; }
+    .node-event     { background: #fffde7; border: 2px solid #a5d6a7; width: 100%; border-radius: 12px; padding: 10px 14px 12px; }
+    .node-event > .node-label { color: #2e7d32; font-size: calc(0.72rem + 1pt); font-weight: bold; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+    .node-main      { border: 2px solid #80cbc4; margin-top: 6px; }
+    .node-main      .node-label { color: #00695c; }
+    .node-other     { border: 2px solid #ffcc80; margin-top: 6px; }
+    .node-other     .node-label { color: #e65100; }
+    .node-night     { border: 2px solid #b39ddb; margin-top: 6px; }
+    .node-night     .node-label { color: #4527a0; }
+    .node-conclusion{ border: 2px solid #ffe082; }
+    .node-conclusion .node-label { color: #f57f17; }
+
+    .sub-nodes { display: flex; flex-direction: column; gap: 0; padding: 0 2px; }
+
+    /* ── Sentence slots (all pre-filled) ── */
+    .drop-zone {
+      width: 100%; min-height: 52px;
+      border: 2px solid #f9a825;
+      background: #ffe082;
+      border-radius: 9px; padding: 9px 12px;
+      display: flex; align-items: center;
+    }
+    .dz-text {
+      font-family: 'Arial', sans-serif;
+      font-size: calc(1.01rem + 1pt); color: #1a2040; font-weight: bold;
+      line-height: 1.65; white-space: normal; word-break: break-word;
+    }
+
+    @keyframes snap-in {
+      0%   { transform: scale(1.03) translateY(-3px); opacity: 0.6; }
+      60%  { transform: scale(0.98); }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    /* ── Phrase blanks inside the sentences ── */
+    .phrase-blank {
+      display: inline-block; min-width: 120px;
+      border: 2px dashed rgba(255,160,20,0.75);
+      border-radius: 6px; padding: 1px 10px; margin: 0 2px;
+      background: rgba(255,255,255,0.4);
+      text-align: center; vertical-align: middle;
+      color: #1a2040; transition: all 0.18s;
+    }
+    .phrase-blank.drag-over { background: rgba(130,177,255,0.4); border-color: #82b1ff; }
+    .phrase-blank.pb-filled {
+      border-style: solid; border-color: #16a085;
+      background: rgba(22,160,133,0.2); font-weight: bold;
+    }
+    .phrase-blank.wrong-flash { background: rgba(220,50,50,0.3) !important; border-color: #ef5350 !important; }
+    .phrase-blank.snap-anim { animation: snap-in 0.3s ease; }
+    .pb-placeholder { font-size: 0.72em; font-style: italic; color: rgba(80,60,20,0.65); }
+
+    /* ── Word bank (오른쪽 보기 상자: 빈칸 구문) ──
+       맨 아래 칸까지 스크롤해도 계속 보이도록 고정(sticky)한다.
+       (프레이즈 뱅크 칸이 지도보다 짧아서, 고정하지 않으면 아래쪽
+        빈칸까지 스크롤했을 때 화면 밖으로 사라져 드래그가 불가능해진다) ── */
+    .word-bank-side {
+      flex: 0 0 200px;
+      border-left: 1px solid rgba(255,200,60,0.16);
+      padding-left: 18px;
+      position: sticky;
+      top: 18px;
+      align-self: flex-start;
+    }
+    .word-bank-box {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,200,60,0.16);
+      border-radius: 12px; padding: 13px 14px;
+    }
+    .word-bank-label {
+      font-size: 0.66rem; font-weight: bold; letter-spacing: 0.1em;
+      text-transform: uppercase; color: #ffe082; margin-bottom: 9px;
+    }
+    .word-bank-chips { display: flex; flex-direction: column; gap: 8px; }
+
+    /* Phrase chips */
+    .phrase-chip {
+      background: rgba(255,200,60,0.88); color: #1a2040;
+      font-size: 0.85rem; font-weight: 600; font-family: 'Georgia', serif;
+      padding: 7px 14px; border-radius: 18px;
+      cursor: grab; user-select: none; text-align: center;
+      border: 1.5px solid rgba(180,140,0,0.35);
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    .phrase-chip:hover { transform: scale(1.04); }
+    .phrase-chip.dragging { opacity: 0.3; cursor: grabbing; }
+    .phrase-chip.used { display: none; }
+
+    @keyframes bounce-wrong {
+      0%   { transform: scale(1.04); }
+      20%  { transform: translateX(-9px) scale(0.95); }
+      45%  { transform: translateX(7px) scale(1.02); }
+      70%  { transform: translateX(-4px); }
+      100% { transform: translateX(0) scale(1); }
+    }
+    .phrase-chip.bounce { animation: bounce-wrong 0.44s ease; }
+
+    /* ── Celebration popup (모든 빈칸을 맞혔을 때) ── */
+    .celebrate-overlay {
+      display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(5,10,25,0.72); z-index: 10000;
+      align-items: center; justify-content: center;
+    }
+    .celebrate-overlay.open { display: flex; }
+    .celebrate-box {
+      background: linear-gradient(160deg, #16233f, #0d1b3e);
+      border: 2px solid rgba(255,200,60,0.55);
+      border-radius: 18px; padding: 32px 42px;
+      text-align: center; max-width: 90%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      animation: celebratePop 0.5s ease;
+    }
+    @keyframes celebratePop {
+      0%   { transform: scale(0.75); opacity: 0; }
+      60%  { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); }
+    }
+    .celebrate-emoji { font-size: 3.4rem; margin-bottom: 10px; }
+    .celebrate-title {
+      color: #ffe082; font-family: 'Georgia', serif; font-weight: bold;
+      font-size: 1.3rem; margin-bottom: 8px;
+    }
+    .celebrate-sub { color: rgba(255,255,255,0.82); font-size: 0.95rem; line-height: 1.65; }
+
+    /* ── NEXT button (모든 빈칸을 맞힌 후에만 표시) ── */
+    .next-btn {
+      position: fixed; bottom: 24px; right: 28px; z-index: 9999;
+      display: none; align-items: center; gap: 8px;
+      background: rgba(255,200,60,0.92); border: none; border-radius: 12px;
+      padding: 12px 26px; color: #1a2040; font-size: 1rem; font-weight: bold;
+      font-family: Arial, sans-serif; letter-spacing: 0.03em; cursor: pointer;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .next-btn.show { display: flex; animation: nextPopIn 0.35s ease; }
+    @keyframes nextPopIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Title bar -->
+<div class="title-bar">
+  <div class="story-map-label">STORY MAP</div>
+</div>
+
+<!-- Page instruction (English + Korean) -->
+<div class="page-instruction-box">
+  <p class="page-instruction-en">Read the story map and drag each phrase into the correct blank.</p>
+  <p class="page-instruction-ko">스토리 맵을 읽고, 알맞은 구문을 빈칸에 드래그하세요.</p>
+</div>
+
+<div class="content-area">
+  <div class="map-box">
+    <div class="map-event-title">🎈 International Albuquerque Balloon Fiesta</div>
+
+    <div class="map-box-content">
+
+      <!-- ── Story Map (모든 문장이 이미 배치되어 있음) ── -->
+      <div class="map-side">
+        <div class="story-map">
+
+          <!-- WHAT & WHERE -->
+          <div class="map-node node-what">
+            <div class="node-label">📍 What &amp; Where</div>
+            <div class="drop-zone" id="dz-what">
+              <span class="dz-text">The International Balloon Fiesta is the world's largest hot air balloon festival, held in Albuquerque, New Mexico every October.</span>
+            </div>
+          </div>
+
+          <div class="connector"></div>
+
+          <!-- HISTORY -->
+          <div class="map-node node-history">
+            <div class="node-label">📜 History</div>
+            <div class="drop-zone" id="dz-history">
+              <span class="dz-text">The first Balloon Fiesta <span class="phrase-blank" data-answer="started in 1972"><span class="pb-placeholder">＿＿＿＿</span></span> with just 13 balloons to celebrate the 50th birthday of a local radio station.</span>
+            </div>
+          </div>
+
+          <div class="connector"></div>
+
+          <!-- EVENT wrapper -->
+          <div class="node-event">
+            <div class="node-label">🎪 Event</div>
+            <div class="sub-nodes">
+              <div class="map-node node-main">
+                <div class="node-label">🎈 Main</div>
+                <div class="drop-zone" id="dz-main">
+                  <span class="dz-text">The most spectacular event is the Mass Ascension, where hundreds of colorful balloons <span class="phrase-blank" data-answer="rise into the sky"><span class="pb-placeholder">＿＿＿＿</span></span> together at sunrise.</span>
+                </div>
+              </div>
+              <div class="map-node node-other">
+                <div class="node-label">🐯 Other</div>
+                <div class="drop-zone" id="dz-other">
+                  <span class="dz-text">Visitors can also enjoy specially shaped balloons, delicious local food, and live music performances throughout the week.</span>
+                </div>
+              </div>
+              <div class="map-node node-night">
+                <div class="node-label">🌙 Night</div>
+                <div class="drop-zone" id="dz-night">
+                  <span class="dz-text">At night, the Balloon Glow dazzles the crowd as tethered balloons <span class="phrase-blank" data-answer="glow like giant lanterns"><span class="pb-placeholder">＿＿＿＿</span></span>, lighting up the dark sky.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="connector"></div>
+
+          <!-- CONCLUSION -->
+          <div class="map-node node-conclusion">
+            <div class="node-label">⭐ Conclusion</div>
+            <div class="drop-zone" id="dz-conclusion">
+              <span class="dz-text">With over 800,000 visitors from <span class="phrase-blank" data-answer="around the world"><span class="pb-placeholder">＿＿＿＿</span></span> each year, the Albuquerque Balloon Fiesta is truly a must-see festival.</span>
+            </div>
+          </div>
+
+        </div><!-- /story-map -->
+      </div><!-- /map-side -->
+
+      <!-- ── 보기 상자 (빈칸에 넣을 핵심 구문) ── -->
+      <div class="word-bank-side">
+        <div class="word-bank-box">
+          <div class="word-bank-label">PHRASE BANK</div>
+          <div class="word-bank-chips" id="phraseChipsRow">
+            <div class="phrase-chip" id="pchip-history" draggable="true" data-phrase="started in 1972">started in 1972</div>
+            <div class="phrase-chip" id="pchip-conclusion" draggable="true" data-phrase="around the world">around the world</div>
+            <div class="phrase-chip" id="pchip-night" draggable="true" data-phrase="glow like giant lanterns">glow like giant lanterns</div>
+            <div class="phrase-chip" id="pchip-main" draggable="true" data-phrase="rise into the sky">rise into the sky</div>
+          </div>
+        </div>
+      </div><!-- /word-bank-side -->
+
+    </div><!-- /map-box-content -->
+  </div><!-- /map-box -->
+</div><!-- /content-area -->
+
+<!-- Celebration popup (모든 빈칸을 맞혔을 때) -->
+<div class="celebrate-overlay" id="celebrateOverlay">
+  <div class="celebrate-box">
+    <div class="celebrate-emoji">🎉</div>
+    <div class="celebrate-title">Perfect! Story Map Complete!</div>
+    <div class="celebrate-sub">모든 빈칸을 정확히 채웠어요!<br>Great job completing the story map!</div>
+  </div>
+</div>
+
+<script>
+// ── 페이지 진입 1초 후 SM.mp3 자동 재생 ──
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const aud = new Audio('SM.mp3');
+    aud.play().catch(()=>{});
+  }, 1000);
+});
+
+// ── Snap sound ────────────────────────────────────────────────
+function playSnapSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const dur = 0.06;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const d   = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.1));
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g1 = ctx.createGain(); g1.gain.value = 0.5;
+    src.connect(g1); g1.connect(ctx.destination); src.start();
+    const osc = ctx.createOscillator();
+    const g2  = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.value = 1200;
+    g2.gain.setValueAtTime(0.16, ctx.currentTime);
+    g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.13);
+    osc.connect(g2); g2.connect(ctx.destination);
+    osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.13);
+  } catch(e) {}
+}
+
+function wrongAnswer(el, chip) {
+  el.classList.add('wrong-flash');
+  setTimeout(() => el.classList.remove('wrong-flash'), 400);
+  if (chip) {
+    chip.classList.add('bounce');
+    setTimeout(() => chip.classList.remove('bounce'), 460);
+  }
+}
+
+function fillPhraseBlank(el, phrase, chip) {
+  el.textContent = phrase;
+  el.classList.add('pb-filled', 'snap-anim');
+  setTimeout(() => el.classList.remove('snap-anim'), 320);
+  playSnapSound();
+  if (chip) chip.classList.add('used');
+  checkAllPhrasesFilled();
+}
+
+// ── 모든 빈칸을 맞혔을 때: 축하 팝업 + 영문 음성 → NEXT 버튼 표시 ──
+const TOTAL_PHRASES = document.querySelectorAll('.phrase-blank').length;
+let filledPhraseCount = 0;
+
+function checkAllPhrasesFilled() {
+  filledPhraseCount++;
+  if (filledPhraseCount === TOTAL_PHRASES) {
+    setTimeout(showCelebration, 300);
+  }
+}
+
+function playCelebrationSound() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ac = new AC();
+  const t = ac.currentTime;
+
+  const boom = ac.createOscillator(), boomGain = ac.createGain();
+  boom.type = 'sine';
+  boom.frequency.setValueAtTime(130, t);
+  boom.frequency.exponentialRampToValueAtTime(40, t + 0.35);
+  boomGain.gain.setValueAtTime(0.5, t);
+  boomGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+  boom.connect(boomGain); boomGain.connect(ac.destination);
+  boom.start(t); boom.stop(t + 0.4);
+
+  [1046.5, 1318.5, 1568, 1760, 2093].forEach((freq, i) => {
+    const dt = t + 0.15 + i * 0.07;
+    const osc = ac.createOscillator(), g = ac.createGain();
+    osc.type = 'triangle'; osc.frequency.value = freq;
+    g.gain.setValueAtTime(0, dt);
+    g.gain.linearRampToValueAtTime(0.22, dt + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, dt + 0.3);
+    osc.connect(g); g.connect(ac.destination);
+    osc.start(dt); osc.stop(dt + 0.3);
+  });
+}
+
+function showCelebration() {
+  const overlay = document.getElementById('celebrateOverlay');
+  overlay.classList.add('open');
+  playCelebrationSound();
+
+  let revealed = false;
+  const reveal = () => {
+    if (revealed) return;
+    revealed = true;
+    overlay.classList.remove('open');
+    document.getElementById('nextBtn').classList.add('show');
+  };
+
+  if (window.speechSynthesis) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance('Perfect! You have completed the story map!');
+    u.lang = 'en-US'; u.rate = 0.95;
+    u.onend = reveal;
+    u.onerror = reveal;
+    speechSynthesis.speak(u);
+  }
+  setTimeout(reveal, 4000); // fallback in case speech doesn't fire
+}
+
+// ── Phrase blanks (보기 상자 → 문장 안 빈칸) ────────────────────
+let draggedPhraseChipId = null;
+
+function bindPhraseBlank(el) {
+  el.addEventListener('dragover', e => {
+    e.preventDefault();
+    if (!el.classList.contains('pb-filled')) el.classList.add('drag-over');
+  });
+  el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+  el.addEventListener('drop', e => {
+    e.preventDefault();
+    el.classList.remove('drag-over');
+    if (el.classList.contains('pb-filled')) return;
+    const phrase = e.dataTransfer.getData('text/plain');
+    const chip = document.getElementById(draggedPhraseChipId);
+    if (phrase === el.dataset.answer) fillPhraseBlank(el, phrase, chip);
+    else wrongAnswer(el, chip);
+  });
+}
+
+document.querySelectorAll('.phrase-blank').forEach(bindPhraseBlank);
+
+document.querySelectorAll('.phrase-chip').forEach(chip => {
+  chip.addEventListener('dragstart', e => {
+    draggedPhraseChipId = chip.id;
+    chip.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', chip.dataset.phrase);
+  });
+  chip.addEventListener('dragend', () => chip.classList.remove('dragging'));
+});
+
+// ── Touch Drag & Drop for phrase chips ─────────────────────────
+let touchPhraseChip  = null;
+let touchPhraseClone = null;
+
+document.querySelectorAll('.phrase-chip').forEach(chip => {
+  chip.addEventListener('touchstart', e => {
+    if (chip.classList.contains('used')) return;
+    touchPhraseChip = chip;
+    const t = e.touches[0];
+    touchPhraseClone = chip.cloneNode(true);
+    const rect = chip.getBoundingClientRect();
+    Object.assign(touchPhraseClone.style, {
+      position: 'fixed', zIndex: '9999', opacity: '0.9',
+      transform: 'scale(1.04)', pointerEvents: 'none',
+      width: rect.width + 'px',
+      left: (t.clientX - rect.width / 2) + 'px',
+      top:  (t.clientY - rect.height / 2) + 'px',
+    });
+    document.body.appendChild(touchPhraseClone);
+    chip.style.opacity = '0.25';
+    e.preventDefault();
+  }, { passive: false });
+
+  chip.addEventListener('touchmove', e => {
+    if (!touchPhraseClone) return;
+    const t = e.touches[0];
+    touchPhraseClone.style.left = (t.clientX - touchPhraseClone.offsetWidth  / 2) + 'px';
+    touchPhraseClone.style.top  = (t.clientY - touchPhraseClone.offsetHeight / 2) + 'px';
+    e.preventDefault();
+  }, { passive: false });
+
+  chip.addEventListener('touchend', e => {
+    if (!touchPhraseChip || !touchPhraseClone) return;
+    const t = e.changedTouches[0];
+    touchPhraseClone.style.display = 'none';
+    const target = document.elementFromPoint(t.clientX, t.clientY);
+    touchPhraseClone.remove(); touchPhraseClone = null;
+    touchPhraseChip.style.opacity = '';
+    const blank = target ? target.closest('.phrase-blank') : null;
+    if (blank && !blank.classList.contains('pb-filled')) {
+      if (touchPhraseChip.dataset.phrase === blank.dataset.answer)
+        fillPhraseBlank(blank, touchPhraseChip.dataset.phrase, touchPhraseChip);
+      else wrongAnswer(blank, touchPhraseChip);
+    } else if (!blank) {
+      touchPhraseChip.classList.add('bounce');
+      setTimeout(() => touchPhraseChip.classList.remove('bounce'), 460);
+    }
+    touchPhraseChip = null;
+    e.preventDefault();
+  }, { passive: false });
+});
+</script>
+
+<button class="next-btn" id="nextBtn" onclick="location.href='10_Summary.html'">NEXT</button>
+
+</body>
+</html>

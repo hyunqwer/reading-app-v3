@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Hot Air Balloon Festival 영어 리딩 학습 앱">
+  <title>Reading App</title>
+  <style>
+    :root { color-scheme: dark; font-family: Arial, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #10162b; }
+    body { display: grid; grid-template-rows: 46px 1fr; }
+    .app-bar { display: grid; grid-template-columns: auto minmax(120px, 1fr) auto; align-items: center; gap: 14px; padding: 0 14px; color: #fff; background: #151d38; box-shadow: 0 2px 12px #0005; z-index: 10; }
+    .brand { font-weight: 700; white-space: nowrap; }
+    .progress { height: 7px; overflow: hidden; border-radius: 99px; background: #ffffff24; }
+    .progress > span { display: block; width: 9.09%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffd54f, #ff9f43); transition: width .25s ease; }
+    .status { min-width: 74px; text-align: right; color: #dce4ff; font-size: 13px; white-space: nowrap; }
+    iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+    @media (max-width: 560px) {
+      body { grid-template-rows: 38px 1fr; }
+      .app-bar { padding: 0 9px; gap: 9px; }
+      .brand { font-size: 12px; }
+      .status { min-width: 50px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-bar">
+    <div class="brand">Reading App</div>
+    <div class="progress" role="progressbar" aria-label="학습 진행률" aria-valuemin="1" aria-valuemax="11" aria-valuenow="1">
+      <span id="progressFill"></span>
+    </div>
+    <div class="status" id="status">1 / 11</div>
+  </header>
+  <iframe id="lesson" title="영어 리딩 학습 화면" src="01_Title.html" allow="microphone; autoplay"></iframe>
+
+  <script>
+    const pages = [
+      '01_Title.html',
+      '02_Getting Ready to Read.html',
+      '03_Video.html',
+      '04_Passage Study.html',
+      '05_My Reading Voice.html',
+      '06_Reading Comprehension.html',
+      '07_Vocabulary Check.html',
+      '08_Language Focus.html',
+      '09_Story Map.html',
+      '10_Summary.html',
+      '11_End.html'
+    ];
+
+    const frame = document.getElementById('lesson');
+    const status = document.getElementById('status');
+    const fill = document.getElementById('progressFill');
+    const progress = document.querySelector('.progress');
+
+    function pageName(url) {
+      try { return decodeURIComponent(new URL(url, location.href).pathname.split('/').pop()); }
+      catch { return ''; }
+    }
+
+    function updateProgress() {
+      let current = pageName(frame.contentWindow.location.href);
+      let index = pages.indexOf(current);
+      if (index < 0) index = 0;
+      const step = index + 1;
+      status.textContent = `${step} / ${pages.length}`;
+      fill.style.width = `${step / pages.length * 100}%`;
+      progress.setAttribute('aria-valuenow', String(step));
+      document.title = `${step}/${pages.length} · Reading App`;
+    }
+
+    frame.addEventListener('load', updateProgress);
+  </script>
+</body>
+</html>

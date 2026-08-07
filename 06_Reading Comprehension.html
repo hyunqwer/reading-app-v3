@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reading Comprehension</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 100vw; height: 100vh; overflow: hidden;
+      background: linear-gradient(145deg, #0d1b3e 0%, #1a2f5a 45%, #0f2040 100%);
+      font-family: 'Arial', sans-serif; display: flex; flex-direction: column;
+    }
+
+    /* ── Header ── */
+    .header {
+      flex: 0 0 auto; position: relative; display: flex; align-items: center; justify-content: center;
+      padding: 12px 32px 10px;
+      background: rgba(0,0,20,0.48);
+      border-bottom: 2px solid rgba(255,200,60,0.25);
+    }
+    .activity-title { color: #fff; font-size: 1.22rem; font-family: 'Georgia', serif; font-weight: bold; letter-spacing: 0.12em; text-transform: uppercase; }
+    .q-counter { color: #ffe082; font-size: 0.86rem; letter-spacing: 0.08em; position: absolute; right: 32px; }
+
+    /* ── Main ── */
+    .main { flex: 1 1 0; display: flex; overflow: hidden; }
+
+    /* ── Left: Passage ── */
+    .passage-panel {
+      flex: 0 0 50%;
+      background: rgba(255,255,255,0.97);
+      border-right: 2px solid rgba(255,200,60,0.2);
+      display: flex; flex-direction: column;
+    }
+    .passage-label {
+      flex: 0 0 auto; padding: 10px 20px 8px 28px;
+      background: #e8eef8; border-bottom: 1px solid #c8d4ec;
+      font-size: 0.78rem; font-weight: bold; color: #3050a0; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .passage-scroll {
+      flex: 1 1 0; overflow-y: auto;
+      padding: 24px 24px 24px 28px;
+    }
+    .passage-scroll::-webkit-scrollbar { width: 6px; }
+    .passage-scroll::-webkit-scrollbar-track { background: #e8eaf0; }
+    .passage-scroll::-webkit-scrollbar-thumb { background: #7090c0; border-radius: 3px; }
+
+    .para {
+      font-size: 1.13rem; line-height: 2.05; color: #1a2040;
+      margin-bottom: 18px; text-indent: 1.8em;
+    }
+    .para:last-child { margin-bottom: 0; }
+
+    /* Highlight relevant paragraph */
+    .para.highlight {
+      background: rgba(255,200,60,0.2);
+      border-left: 3px solid #e05c00;
+      padding-left: 10px; text-indent: 1.3em;
+      border-radius: 4px;
+      transition: background 0.3s;
+    }
+
+    /* ── Right: Quiz Panel ── */
+    .quiz-panel {
+      flex: 1 1 0; display: flex; flex-direction: column;
+      padding: 20px 22px 18px; overflow: hidden;
+    }
+
+    /* Instruction row */
+    .instr-row {
+      flex: 0 0 auto; background: rgba(255,255,255,0.08);
+      border-left: 5px solid rgba(255,200,60,0.65); border-radius: 10px;
+      padding: 12px 14px 12px 16px; margin-bottom: 16px;
+    }
+    .instr-en { font-size: 1.33rem; font-weight: 700; color: #fff; line-height: 1.4; }
+
+    /* Progress bar */
+    .progress-bar-wrap {
+      flex: 0 0 auto; margin-bottom: 16px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .progress-label {
+      display: flex; justify-content: space-between;
+      font-size: 0.78rem; color: rgba(255,255,255,0.55); letter-spacing: 0.05em;
+    }
+    .progress-track {
+      height: 5px; background: rgba(255,255,255,0.12); border-radius: 3px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: #ffe082; border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+
+    /* Question card */
+    .q-card {
+      flex: 1 1 0; display: flex; flex-direction: column; gap: 14px;
+      overflow-y: auto; padding-right: 2px;
+    }
+    .q-card::-webkit-scrollbar { width: 4px; }
+    .q-card::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+
+    .q-num-badge {
+      display: inline-block; align-self: flex-start;
+      background: rgba(255,200,60,0.22); border: 1px solid rgba(255,200,60,0.45);
+      border-radius: 6px; padding: 3px 12px;
+      font-size: 0.75rem; color: #ffe082; letter-spacing: 0.1em; text-transform: uppercase;
+    }
+    .q-text {
+      font-size: calc(1.08rem + 1pt); color: rgba(255,255,255,0.95); line-height: 1.7;
+      font-family: 'Georgia', serif;
+    }
+
+    /* Fill-in-the-blank */
+    .fill-sentence {
+      font-size: calc(1.0rem + 1pt); color: rgba(255,255,255,0.92); line-height: 2.3;
+      font-family: 'Georgia', serif;
+    }
+    .fill-arrow { color: #ffe082; font-weight: bold; margin-right: 8px; }
+    .blank-input {
+      width: 84px; min-width: 84px; margin: 0 3px; padding: 5px 8px;
+      background: rgba(255,255,255,0.12); border: 1.5px solid rgba(255,255,255,0.32);
+      border-radius: 7px; color: #ffe082; font-size: 1.0rem; font-weight: bold;
+      text-align: center; font-family: 'Arial', sans-serif;
+      transition: width 0.12s ease;
+    }
+    .blank-input:focus { outline: none; border-color: #ffe082; background: rgba(255,255,255,0.2); }
+    .blank-input.correct { border-color: #4caf50; background: rgba(60,180,80,0.3); color: #b9f6b0; }
+    .blank-input.wrong   { border-color: #ef5350; background: rgba(220,50,50,0.25); color: #ffc9c9; }
+    .blank-input:disabled { cursor: default; }
+    .check-btn {
+      align-self: flex-start; margin-top: 6px;
+      background: rgba(255,200,60,0.2); border: 1.5px solid rgba(255,200,60,0.5);
+      border-radius: 10px; padding: 10px 24px; color: #ffe082; font-size: 0.95rem; font-weight: bold;
+      cursor: pointer; transition: background 0.15s, transform 0.1s;
+    }
+    .check-btn:hover:not(:disabled) { background: rgba(255,200,60,0.35); transform: translateY(-1px); }
+    .check-btn:disabled { cursor: default; opacity: 0.5; transform: none; }
+
+    /* Options */
+    .options { display: flex; flex-direction: column; gap: 9px; }
+    .opt-btn {
+      background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.2);
+      border-radius: 11px; padding: 12px 16px;
+      display: flex; align-items: flex-start; gap: 12px;
+      cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      text-align: left;
+    }
+    .opt-btn:hover:not(:disabled) {
+      background: rgba(255,255,255,0.18); border-color: rgba(255,220,80,0.5);
+      transform: translateX(3px);
+    }
+    .opt-btn:disabled { cursor: default; transform: none; }
+    .opt-letter {
+      flex: 0 0 26px; height: 26px;
+      background: rgba(255,255,255,0.12); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.82rem; font-weight: bold; color: #ffe082;
+      flex-shrink: 0;
+    }
+    .opt-text { font-size: 1.0rem; color: rgba(255,255,255,0.88); line-height: 1.5; }
+
+    .opt-btn.correct {
+      background: rgba(60,180,80,0.28); border-color: #4caf50;
+    }
+    .opt-btn.correct .opt-letter { background: #4caf50; color: #fff; }
+    .opt-btn.correct .opt-text   { color: #b9f6b0; font-weight: bold; }
+
+    .opt-btn.wrong {
+      background: rgba(220,50,50,0.22); border-color: #ef5350;
+    }
+    .opt-btn.wrong .opt-letter { background: #ef5350; color: #fff; }
+    .opt-btn.wrong .opt-text   { color: #ffc9c9; }
+
+    /* Feedback popup (center, auto-dismiss) */
+    .feedback-popup {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.75);
+      opacity: 0; pointer-events: none;
+      background: #12224a; border: 2px solid rgba(255,200,60,0.4);
+      border-radius: 18px; padding: 22px 40px;
+      display: flex; align-items: center; gap: 14px;
+      z-index: 10000;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      box-shadow: 0 12px 50px rgba(0,0,0,0.5);
+    }
+    .feedback-popup.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .feedback-popup .fp-icon { font-size: 2.1rem; }
+    .feedback-popup .fp-text { font-size: 1.5rem; font-weight: bold; font-family: 'Georgia', serif; white-space: nowrap; }
+    .feedback-popup.ok    { border-color: #4caf50; }
+    .feedback-popup.ok .fp-text    { color: #69f0ae; }
+    .feedback-popup.ng    { border-color: #ef5350; }
+    .feedback-popup.ng .fp-text    { color: #ff8a65; }
+    .feedback-popup.retry { border-color: #ffb74d; }
+    .feedback-popup.retry .fp-text { color: #ffb74d; }
+
+    /* Explanation */
+    .explanation {
+      display: none; background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,200,60,0.25); border-radius: 12px;
+      padding: 14px 16px; flex-direction: column; gap: 6px;
+    }
+    .explanation.visible { display: flex; animation: fadeUp 0.35s ease; }
+    .expl-label {
+      font-size: 0.7rem; color: #ffe082; font-weight: bold;
+      letter-spacing: 0.1em; text-transform: uppercase;
+    }
+    .expl-text { font-size: 0.95rem; color: rgba(255,255,255,0.82); line-height: 1.65; }
+    .expl-text b { color: #ffe082; }
+    .expl-divider { height: 1px; background: rgba(255,200,60,0.22); margin: 8px 0; }
+    .expl-q-kr { font-size: 0.93rem; color: #ffe082; margin-bottom: 6px; line-height: 1.6; }
+    .expl-opts-kr { display: flex; flex-direction: column; gap: 3px; margin-bottom: 2px; }
+    .expl-opt-kr { font-size: 0.88rem; color: rgba(255,255,255,0.75); line-height: 1.5; }
+    .expl-opt-kr b { color: rgba(255,220,100,0.85); }
+    .vocab-section { display: none; flex-direction: column; gap: 5px; }
+    .vocab-section.visible { display: flex; }
+    .vocab-item { font-size: 0.88rem; line-height: 1.55; }
+    .vocab-item .vword { color: #80deea; font-weight: bold; }
+    .vocab-item .vmean { color: rgba(255,255,255,0.72); }
+
+    /* Next button */
+    .next-btn {
+      display: none; align-self: flex-end;
+      background: rgba(255,200,60,0.88); border: none; border-radius: 11px;
+      color: #1a2040; font-size: 0.95rem; font-weight: bold;
+      padding: 11px 28px; cursor: pointer;
+      transition: background 0.15s, transform 0.12s;
+    }
+    .next-btn.visible { display: block; animation: fadeUp 0.3s ease; }
+    .next-btn:hover { background: #ffe082; transform: scale(1.05); }
+
+    /* All done */
+    .all-done {
+      display: none; flex: 1 1 0; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px; text-align: center;
+      overflow-y: auto; padding: 10px 0;
+    }
+    .all-done.visible { display: flex; animation: fadeSlideIn 0.5s ease; }
+    .all-done .star  { font-size: 3.2rem; }
+    .all-done h2     { color: #ffe082; font-size: 1.4rem; font-family: 'Georgia', serif; }
+    .score-text      { font-size: 1.05rem; color: rgba(255,255,255,0.75); line-height: 1.7; }
+    .score-text b    { color: #ffe082; }
+
+    /* Results table (per-question O/X breakdown) */
+    .results-table {
+      display: flex; flex-direction: column; gap: 4px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,200,60,0.25);
+      border-radius: 14px; padding: 8px 20px; width: 100%; max-width: 380px;
+    }
+    .result-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-num  { flex: 0 0 88px; text-align: left; font-weight: bold; color: #ffe082; font-size: 0.88rem; }
+    .result-type { flex: 1 1 0; text-align: left; color: rgba(255,255,255,0.65); font-size: 0.84rem; }
+    .result-mark { flex: 0 0 24px; text-align: center; font-weight: bold; font-size: 1.1rem; }
+    .result-mark.ok { color: #69f0ae; }
+    .result-mark.ng { color: #ff8a65; }
+
+    @keyframes fadeUp      { from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);} }
+    @keyframes fadeSlideIn { from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);} }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="activity-title">Reading Comprehension</div>
+  <div class="q-counter" id="qCounter">Question 1 / 7</div>
+</div>
+
+<div class="main">
+
+  <!-- LEFT: Full Passage -->
+  <div class="passage-panel">
+    <div class="passage-label">Reading Passage</div>
+    <div class="passage-scroll">
+      <p class="para" id="p1">Do you dream of a sky with bright colors, big balloons, and pure joy? Then, visit the Albuquerque International Balloon Fiesta! The festival takes place in Albuquerque, New Mexico. It lasts nine days every October. It is the largest hot air balloon festival in the world.</p>
+      <p class="para" id="p3">The festival was first held in 1972. It was for the 50th anniversary of a local radio station. Only 13 hot air balloons took part in the first event. Soon, it attracted people from all over the world. Finally, it grew into the big festival it is today.</p>
+      <p class="para" id="p4">The main event is the Mass Ascension. Hundreds of balloons take to the skies together over the Rio Grande Valley at sunrise. The sky becomes a big colorful canvas. It is a breathtaking sight. As the balloons float in the sky, people marvel at the beauty of the world. More than 800,000 visitors come to enjoy this amazing festival every year.</p>
+      <p class="para" id="p5">There are also other events. The event with specially shaped balloons is popular among children. Some balloons look like animals, such as dogs and tigers. Others look like cartoon characters. Visitors can walk around balloons and ask pilots questions. People can also enjoy live music and delicious food at the festival. At night, people can enjoy the Balloon Glow. The balloons light up the dark sky.</p>
+      <p class="para" id="p6">So, if you get a chance, visit the Albuquerque International Balloon Fiesta. It will be an unforgettable experience.</p>
+    </div>
+  </div>
+
+  <!-- RIGHT: Quiz -->
+  <div class="quiz-panel">
+
+    <!-- Instruction -->
+    <div class="instr-row">
+      <div class="instr-en">Read the passage and answer the questions.</div>
+    </div>
+
+    <!-- Progress -->
+    <div class="progress-bar-wrap">
+      <div class="progress-label">
+        <span id="progressText">0 / 7 answered</span>
+        <span id="scoreText">Score: 0</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+
+    <!-- Question card -->
+    <div class="q-card" id="qCard">
+      <div class="q-num-badge" id="qBadge">Question 1</div>
+      <div class="q-text" id="qText"></div>
+      <div class="options" id="optionsWrap"></div>
+      <div class="explanation" id="explanationBox">
+        <div class="expl-label">문제 &amp; 보기 해석</div>
+        <div class="expl-q-kr" id="qKrText"></div>
+        <div class="expl-opts-kr" id="optsKrWrap"></div>
+        <div class="expl-divider"></div>
+        <div class="expl-label">정답 및 해설</div>
+        <div class="expl-text" id="explText"></div>
+        <div class="vocab-section" id="vocabSection">
+          <div class="expl-divider"></div>
+          <div class="expl-label">단어 &amp; 숙어</div>
+          <div id="vocabText"></div>
+        </div>
+      </div>
+      <button class="next-btn" id="nextBtn"></button>
+    </div>
+
+    <!-- All done -->
+    <div class="all-done" id="allDone">
+      <div class="star">🎓</div>
+      <h2>Well done!</h2>
+      <div class="results-table" id="resultsTable"></div>
+      <div class="score-text" id="finalScore"></div>
+    </div>
+
+  </div>
+</div>
+
+<button id="nextPageBtn" onclick="location.href='07_Vocabulary Check.html'" style="position:fixed;bottom:24px;right:28px;z-index:9999;display:none;align-items:center;gap:8px;background:rgba(255,200,60,0.92);border:none;border-radius:12px;padding:12px 26px;color:#1a2040;font-size:1rem;font-weight:bold;font-family:Arial,sans-serif;letter-spacing:0.03em;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,0.4);">NEXT</button>
+
+<div class="feedback-popup" id="feedbackPopup">
+  <span class="fp-icon" id="fpIcon"></span>
+  <span class="fp-text" id="fpText"></span>
+</div>
+
+<script>
+// ── 페이지 진입 1초 후 RC_01.mp3 자동 재생 ──
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const aud = new Audio('RC_01.mp3');
+    aud.play().catch(()=>{});
+  }, 1000);
+});
+
+// ── Questions ─────────────────────────────────────────────────────────
+const QUESTIONS = [
+  {
+    type: "주제 파악",
+    text: "What is the passage mainly about?",
+    questionKr: "이 글은 주로 무엇에 관한 것인가요?",
+    options: [
+      "How hot air balloons are made",
+      "The Albuquerque International Balloon Fiesta",
+      "Famous outdoor festivals in America",
+      "The history of the Rio Grande Valley"
+    ],
+    optionsKr: [
+      "열기구가 만들어지는 방법",
+      "앨버커키 국제 풍선 축제",
+      "미국의 유명한 야외 축제들",
+      "리오그란데 밸리의 역사"
+    ],
+    answer: 1,  // 0-indexed
+    explanation: "이 글은 <b>앨버커키 국제 풍선 축제(Albuquerque International Balloon Fiesta)</b>를 소개하고 있어요. 언제 어디서 열리는지, 역사, 주요 행사, 방문 이유를 전체적으로 설명하고 있어요.",
+    vocab: [
+      { word: "passage", meaning: "(글의) 지문, 단락" },
+      { word: "festival", meaning: "축제" },
+      { word: "outdoor", meaning: "야외의" }
+    ],
+    highlight: []  // paragraph IDs to highlight (empty = all)
+  },
+  {
+    type: "사실 여부 확인(not true)",
+    text: "Which is NOT true about the Albuquerque International Balloon Fiesta?",
+    questionKr: "앨버커키 국제 풍선 축제에 대해 사실이 아닌 것은 무엇인가요?",
+    options: [
+      "It is held every October in New Mexico.",
+      "It is the largest hot air balloon festival in the world.",
+      "It started with only 13 hot air balloons.",
+      "It was first held to celebrate a local TV station's anniversary."
+    ],
+    optionsKr: [
+      "뉴멕시코에서 매년 10월에 열린다.",
+      "세계에서 가장 큰 열기구 축제이다.",
+      "열기구 13개로 시작했다.",
+      "지역 TV 방송국의 기념일을 축하하기 위해 처음 열렸다."
+    ],
+    answer: 3,
+    explanation: "이 축제는 지역 <b>라디오 방송국</b>의 50주년 기념으로 시작되었어요. TV 방송국이 아니에요. 나머지 보기들은 모두 본문에서 사실로 확인할 수 있어요.",
+    vocab: [
+      { word: "anniversary", meaning: "기념일, 주년" },
+      { word: "attract", meaning: "끌어들이다, 매료시키다" },
+      { word: "celebrate", meaning: "축하하다, 기념하다" }
+    ],
+    highlight: ["p3"]
+  },
+  {
+    type: "특정 정보 추출",
+    text: "What is the Mass Ascension?",
+    questionKr: "매스 어센션(Mass Ascension)은 무엇인가요?",
+    options: [
+      "A night event where balloons glow in the dark",
+      "A music and food festival held at the fairground",
+      "The event where hundreds of balloons rise into the sky together at sunrise",
+      "A competition to design the most creative balloon shape"
+    ],
+    optionsKr: [
+      "밤에 열기구들이 어둠 속에서 빛나는 야간 행사",
+      "박람회장에서 열리는 음악 및 음식 축제",
+      "수백 개의 열기구가 일출 때 함께 하늘로 날아오르는 행사",
+      "가장 창의적인 풍선 모양을 디자인하는 대회"
+    ],
+    answer: 2,
+    explanation: "매스 어센션(Mass Ascension)은 축제의 <b>주요 행사</b>예요. 수백 개의 열기구가 일출 때 리오그란데 밸리 위로 함께 하늘로 날아올라 하늘을 형형색색의 화폭처럼 만들어 줘요.",
+    vocab: [
+      { word: "ascension", meaning: "상승, 올라감 (ascend: 올라가다)" },
+      { word: "sunrise", meaning: "일출, 해돋이" },
+      { word: "breathtaking", meaning: "숨막힐 듯 아름다운, 경이로운" },
+      { word: "canvas", meaning: "화폭, 캔버스" },
+      { word: "marvel at", meaning: "~에 경이로워하다, 감탄하다" }
+    ],
+    highlight: ["p4"]
+  },
+  {
+    type: "사실 여부 확인(true)",
+    text: "Which is true about the other events at the Balloon Fiesta?",
+    questionKr: "풍선 축제의 다른 행사들에 대해 사실인 것은 무엇인가요?",
+    options: [
+      "Visitors are not allowed to speak with the balloon pilots.",
+      "The Balloon Glow takes place early in the morning.",
+      "Children especially enjoy the event with specially shaped balloons.",
+      "Food and live music are only available on the last day."
+    ],
+    optionsKr: [
+      "방문객들은 풍선 조종사와 이야기하는 것이 허용되지 않는다.",
+      "벌룬 글로우(Balloon Glow)는 이른 아침에 진행된다.",
+      "특별한 모양의 풍선이 있는 행사는 어린이들에게 특히 인기 있다.",
+      "음식과 라이브 음악은 마지막 날에만 즐길 수 있다."
+    ],
+    answer: 2,
+    explanation: "본문에 &ldquo;<b>특별한 모양의 풍선이 있는 행사는 어린이들 사이에서 인기가 있다</b>&rdquo;고 나와 있어요. 방문객들은 조종사와 이야기할 수 있고, 벌룬 글로우는 밤에 진행돼요.",
+    vocab: [
+      { word: "pilot", meaning: "조종사" },
+      { word: "specially shaped", meaning: "특별한 모양의" },
+      { word: "Balloon Glow", meaning: "벌룬 글로우 – 열기구에 불을 켜 밤하늘을 밝히는 야간 행사" },
+      { word: "available", meaning: "이용 가능한" }
+    ],
+    highlight: ["p5"]
+  },
+  {
+    type: "수치 정보 매칭",
+    text: "How many visitors come to enjoy the festival every year?",
+    questionKr: "매년 몇 명의 방문객이 축제를 즐기러 오나요?",
+    options: [
+      "More than 80,000",
+      "More than 130,000",
+      "More than 500,000",
+      "More than 800,000"
+    ],
+    optionsKr: [
+      "8만 명 이상",
+      "13만 명 이상",
+      "50만 명 이상",
+      "80만 명 이상"
+    ],
+    answer: 3,
+    explanation: "본문에 &ldquo;<b>매년 80만 명 이상의 방문객이 이 놀라운 축제를 즐기러 온다</b>&rdquo;고 명확하게 나와 있어요.",
+    vocab: [],
+    highlight: ["p4"]
+  },
+  {
+    type: "수치 정보 매칭",
+    mode: "fill",
+    text: "How many balloons joined the very first festival, and which event was it?",
+    questionKr: "최초의 축제에는 몇 개의 열기구가 참가했고, 그것은 몇 번째 행사였나요?",
+    template: "Only {1} hot air balloons took part in the {2} event.",
+    blanks: [
+      { accept: ["13", "thirteen"] },
+      { accept: ["first", "1st"] }
+    ],
+    answerKr: "단 13개의 열기구만 첫 번째 행사에 참가했어요.",
+    explanation: "본문에 &ldquo;Only <b>13</b> hot air balloons took part in the <b>first</b> event.&rdquo;라고 나와 있어요. 두 번째 단락에서 축제가 아주 작은 규모로 시작되었음을 설명하고 있어요.",
+    vocab: [
+      { word: "took part in", meaning: "~에 참가했다" }
+    ],
+    highlight: ["p3"]
+  },
+  {
+    type: "특정 정보 추출",
+    mode: "fill",
+    text: "How does the passage describe the Mass Ascension?",
+    questionKr: "본문은 매스 어센션(Mass Ascension)을 어떻게 묘사하나요?",
+    template: "Hundreds of {1} take to the skies together over the Rio Grande Valley at sunrise, and it is a {2} {3}.",
+    blanks: [
+      { accept: ["balloons"] },
+      { accept: ["breathtaking"] },
+      { accept: ["sight"] }
+    ],
+    answerKr: "수백 개의 열기구가 일출에 리오그란데 밸리 위로 함께 날아오르고, 그것은 숨이 멎을 듯한 광경이에요.",
+    explanation: "본문에 &ldquo;Hundreds of <b>balloons</b> take to the skies together over the Rio Grande Valley at sunrise. ... It is a <b>breathtaking sight</b>.&rdquo;라고 나와 있어요. 네 번째 단락에서 매스 어센션 장면을 묘사하는 핵심 표현들이에요.",
+    vocab: [
+      { word: "Rio Grande Valley", meaning: "리오그란데 밸리 (열기구가 날아오르는 지역)" },
+      { word: "breathtaking", meaning: "숨이 멎을 듯한, 경이로운" }
+    ],
+    highlight: ["p4"]
+  },
+];
+
+// ── State ──────────────────────────────────────────────────────────────
+let cur = 0;
+let score = 0;
+let answered = false;
+let wrongAttempts = 0;
+
+// ── DOM refs ───────────────────────────────────────────────────────────
+const qCounter     = document.getElementById('qCounter');
+const progressText = document.getElementById('progressText');
+const scoreText    = document.getElementById('scoreText');
+const progressFill = document.getElementById('progressFill');
+const qCard        = document.getElementById('qCard');
+const qBadge       = document.getElementById('qBadge');
+const qText        = document.getElementById('qText');
+const optionsWrap  = document.getElementById('optionsWrap');
+const feedbackPopup = document.getElementById('feedbackPopup');
+const fpIcon       = document.getElementById('fpIcon');
+const fpText       = document.getElementById('fpText');
+const explanationBox = document.getElementById('explanationBox');
+const qKrText      = document.getElementById('qKrText');
+const optsKrWrap   = document.getElementById('optsKrWrap');
+const explText     = document.getElementById('explText');
+const vocabSection = document.getElementById('vocabSection');
+const vocabText    = document.getElementById('vocabText');
+const nextBtn      = document.getElementById('nextBtn');
+const allDone      = document.getElementById('allDone');
+const finalScore   = document.getElementById('finalScore');
+const resultsTable = document.getElementById('resultsTable');
+const nextPageBtn  = document.getElementById('nextPageBtn');
+
+let resultsLog = [];
+
+const LETTERS = ['A','B','C','D'];
+
+// ── Render question ────────────────────────────────────────────────────
+function renderQuestion(idx) {
+  const q = QUESTIONS[idx];
+  answered = false;
+  wrongAttempts = 0;
+
+  // Header counter
+  qCounter.textContent = `Question ${idx + 1} / ${QUESTIONS.length}`;
+
+  // Badge
+  qBadge.textContent = `Question ${idx + 1}`;
+
+  // Question text
+  qText.textContent = q.text;
+
+  // Options / fill-in blanks
+  optionsWrap.innerHTML = '';
+  if (q.mode === 'fill') {
+    renderFillBlanks(q);
+  } else {
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn';
+      btn.innerHTML = `<span class="opt-letter">${LETTERS[i]}</span><span class="opt-text">${opt}</span>`;
+      btn.addEventListener('click', () => onAnswer(i, q, btn));
+      optionsWrap.appendChild(btn);
+    });
+  }
+
+  // Reset feedback
+  hideFeedbackPopup();
+  explanationBox.className = 'explanation';
+  vocabSection.className = 'vocab-section';
+  nextBtn.className = 'next-btn';
+
+  // Clear highlights
+  clearHighlights();
+
+  // Animate card in
+  qCard.style.opacity = '0';
+  qCard.style.transform = 'translateY(14px)';
+  void qCard.offsetWidth;
+  qCard.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+  requestAnimationFrame(() => { qCard.style.opacity='1'; qCard.style.transform='translateY(0)'; });
+}
+
+// ── Positive sound effect (correct answer) ────────────────────────────
+function playPositiveSound() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ac = new AC();
+  const t = ac.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+    const dt = t + i * 0.09;
+    const osc = ac.createOscillator(), g = ac.createGain();
+    osc.type = 'triangle'; osc.frequency.value = freq;
+    g.gain.setValueAtTime(0, dt);
+    g.gain.linearRampToValueAtTime(0.28, dt + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, dt + 0.35);
+    osc.connect(g); g.connect(ac.destination);
+    osc.start(dt); osc.stop(dt + 0.35);
+  });
+}
+
+// ── Voice (speech synthesis) ───────────────────────────────────────────
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+
+// ── Center popup for Try again / Correct / Incorrect ──────────────────
+let popupTimer = null;
+function showFeedbackPopup(text, icon, type) {
+  clearTimeout(popupTimer);
+  feedbackPopup.className = `feedback-popup ${type}`;
+  fpIcon.textContent = icon;
+  fpText.textContent = text;
+  void feedbackPopup.offsetWidth;
+  feedbackPopup.classList.add('show');
+  speak(text);
+  popupTimer = setTimeout(() => { feedbackPopup.classList.remove('show'); }, 1400);
+}
+function hideFeedbackPopup() {
+  clearTimeout(popupTimer);
+  feedbackPopup.className = 'feedback-popup';
+}
+
+// ── Progress / score update ────────────────────────────────────────────
+function updateProgress() {
+  const done = cur + 1;
+  progressText.textContent = `${done} / ${QUESTIONS.length} answered`;
+  scoreText.textContent = `Score: ${score}`;
+  progressFill.style.width = `${(done / QUESTIONS.length) * 100}%`;
+}
+
+// ── Reveal 문제 & 보기 해석 / 정답 및 해설 / 단어 & 숙어 ───────────────
+function revealExplanation(q) {
+  qKrText.textContent = q.questionKr || '';
+  optsKrWrap.innerHTML = '';
+  if (q.mode === 'fill') {
+    const filledEn = q.template.replace(/\{(\d+)\}/g, (_, n) => {
+      const idx = parseInt(n, 10) - 1;
+      return `<b>${q.blanks[idx].accept[0]}</b>`;
+    });
+    const dEn = document.createElement('div');
+    dEn.className = 'expl-opt-kr';
+    dEn.innerHTML = `<b>정답 문장:</b> ${filledEn}`;
+    optsKrWrap.appendChild(dEn);
+    if (q.answerKr) {
+      const dKr = document.createElement('div');
+      dKr.className = 'expl-opt-kr';
+      dKr.textContent = q.answerKr;
+      optsKrWrap.appendChild(dKr);
+    }
+  } else {
+    (q.optionsKr || []).forEach((kr, i) => {
+      const d = document.createElement('div');
+      d.className = 'expl-opt-kr';
+      d.innerHTML = `<b>${LETTERS[i]}.</b> ${kr}`;
+      optsKrWrap.appendChild(d);
+    });
+  }
+
+  explText.innerHTML = q.explanation;
+
+  if (q.vocab && q.vocab.length > 0) {
+    vocabText.innerHTML = q.vocab.map(v =>
+      `<div class="vocab-item"><span class="vword">${v.word}</span> <span class="vmean">– ${v.meaning}</span></div>`
+    ).join('');
+    vocabSection.className = 'vocab-section visible';
+  } else {
+    vocabSection.className = 'vocab-section';
+  }
+
+  explanationBox.className = 'explanation visible';
+
+  if (q.highlight && q.highlight.length > 0) {
+    q.highlight.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.classList.add('highlight'); el.scrollIntoView({ behavior:'smooth', block:'nearest' }); }
+    });
+  }
+
+  const isLast = cur === QUESTIONS.length - 1;
+  nextBtn.textContent = isLast ? '결과 보기 →' : '다음 문제 →';
+  nextBtn.className = 'next-btn visible';
+}
+
+// ── Answer handler ─────────────────────────────────────────────────────
+function onAnswer(chosen, q, btn) {
+  if (answered) return;
+
+  const isCorrect = chosen === q.answer;
+
+  if (isCorrect) {
+    answered = true;
+    score++;
+    resultsLog[cur] = { num: cur + 1, type: q.type || '', correct: true };
+
+    optionsWrap.querySelectorAll('.opt-btn').forEach((b, i) => {
+      b.disabled = true;
+      if (i === q.answer) b.classList.add('correct');
+    });
+
+    playPositiveSound();
+    showFeedbackPopup('Correct! Great job!', '✅', 'ok');
+    updateProgress();
+    setTimeout(() => revealExplanation(q), 1000);
+  } else {
+    wrongAttempts++;
+    btn.disabled = true;
+    btn.classList.add('wrong');
+
+    if (wrongAttempts >= 2) {
+      answered = true;
+      resultsLog[cur] = { num: cur + 1, type: q.type || '', correct: false };
+
+      optionsWrap.querySelectorAll('.opt-btn').forEach((b, i) => {
+        b.disabled = true;
+        if (i === q.answer) b.classList.add('correct');
+      });
+
+      showFeedbackPopup(`Incorrect. The correct answer is ${LETTERS[q.answer]}.`, '❌', 'ng');
+      updateProgress();
+      revealExplanation(q);
+    } else {
+      showFeedbackPopup('Try again.', '🔁', 'retry');
+    }
+  }
+}
+
+// ── Fill-in-the-blank rendering ───────────────────────────────────────
+function autosizeBlankInput(inp) {
+  const len = Math.max(inp.value.length, 4);
+  inp.style.width = (len * 10 + 24) + 'px';
+}
+function renderFillBlanks(q) {
+  const parts = q.template.split(/\{(\d+)\}/);
+  let html = '<div class="fill-sentence"><span class="fill-arrow">&#8594;</span>';
+  parts.forEach((part, i) => {
+    if (i % 2 === 1) {
+      const bIdx = parseInt(part, 10) - 1;
+      html += `<input type="text" class="blank-input" data-idx="${bIdx}" autocomplete="off">`;
+    } else {
+      html += part;
+    }
+  });
+  html += '</div><button class="check-btn" id="checkBtn">Check Answer</button>';
+  optionsWrap.innerHTML = html;
+  document.querySelectorAll('.blank-input').forEach(inp => {
+    inp.addEventListener('input', () => autosizeBlankInput(inp));
+  });
+  document.getElementById('checkBtn').addEventListener('click', () => onFillCheck(q));
+}
+
+// ── Fill-in-the-blank answer handler ──────────────────────────────────
+function onFillCheck(q) {
+  if (answered) return;
+  const inputs = [...document.querySelectorAll('.blank-input')];
+  const checkBtn = document.getElementById('checkBtn');
+  let allCorrect = true;
+
+  inputs.forEach(inp => {
+    const idx = parseInt(inp.dataset.idx, 10);
+    const val = inp.value.trim();
+    const accept = q.blanks[idx].accept;
+    const ok = accept.includes(val);
+    inp.classList.remove('correct', 'wrong');
+    if (ok) { inp.classList.add('correct'); } else { inp.classList.add('wrong'); allCorrect = false; }
+  });
+
+  if (allCorrect) {
+    answered = true;
+    score++;
+    resultsLog[cur] = { num: cur + 1, type: q.type || '', correct: true };
+    inputs.forEach(inp => inp.disabled = true);
+    checkBtn.disabled = true;
+    playPositiveSound();
+    showFeedbackPopup('Correct! Great job!', '✅', 'ok');
+    updateProgress();
+    setTimeout(() => revealExplanation(q), 1000);
+  } else {
+    wrongAttempts++;
+    if (wrongAttempts >= 2) {
+      answered = true;
+      resultsLog[cur] = { num: cur + 1, type: q.type || '', correct: false };
+      inputs.forEach(inp => {
+        inp.disabled = true;
+        if (inp.classList.contains('wrong')) {
+          const idx = parseInt(inp.dataset.idx, 10);
+          inp.value = q.blanks[idx].accept[0];
+          autosizeBlankInput(inp);
+          inp.classList.remove('wrong'); inp.classList.add('correct');
+        }
+      });
+      checkBtn.disabled = true;
+      showFeedbackPopup('Incorrect. See the correct answer below.', '❌', 'ng');
+      updateProgress();
+      revealExplanation(q);
+    } else {
+      showFeedbackPopup('Try again.', '🔁', 'retry');
+    }
+  }
+}
+
+// ── Next question ──────────────────────────────────────────────────────
+nextBtn.addEventListener('click', () => {
+  clearHighlights();
+  cur++;
+  if (cur >= QUESTIONS.length) {
+    showResult();
+  } else {
+    renderQuestion(cur);
+  }
+});
+
+// ── Show result ────────────────────────────────────────────────────────
+function showResult() {
+  qCard.style.display = 'none';
+  allDone.className = 'all-done visible';
+  qCounter.textContent = 'Complete!';
+  nextPageBtn.style.display = 'flex';
+
+  resultsTable.innerHTML = resultsLog.map(r => `
+    <div class="result-row">
+      <span class="result-num">Question ${r.num}</span>
+      <span class="result-type">${r.type}</span>
+      <span class="result-mark ${r.correct ? 'ok' : 'ng'}">${r.correct ? 'O' : 'X'}</span>
+    </div>
+  `).join('');
+
+  const pct = Math.round((score / QUESTIONS.length) * 100);
+  let msg = '';
+  if (pct === 100)     msg = '완벽해요! 모든 문제를 맞혔어요! 🎉';
+  else if (pct >= 80)  msg = '훌륭해요! 거의 다 맞혔어요! 👏';
+  else if (pct >= 60)  msg = '잘했어요! 조금만 더 연습해요! 💪';
+  else                 msg = '다시 한 번 지문을 읽고 도전해 봐요! 📖';
+
+  finalScore.innerHTML = `<b>${score} / ${QUESTIONS.length}</b> 문제 정답 (${pct}%)<br><br>${msg}`;
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────
+function clearHighlights() {
+  document.querySelectorAll('.para.highlight').forEach(el => el.classList.remove('highlight'));
+}
+
+// ── Init ───────────────────────────────────────────────────────────────
+renderQuestion(0);
+</script>
+
+</body>
+</html>

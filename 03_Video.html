@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reading Passage</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 100vw; height: 100vh; overflow: hidden;
+      background: #0a0e1a;
+      font-family: 'Arial', sans-serif;
+      display: flex; flex-direction: column;
+    }
+
+    /* ── Header ── */
+    .header {
+      flex: 0 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 32px 11px;
+      background: rgba(0,0,20,0.7);
+      border-bottom: 2px solid rgba(255,200,60,0.25);
+    }
+    .activity-title {
+      color: #fff; font-size: 1.22rem;
+      font-family: 'Georgia', serif; font-weight: bold; letter-spacing: 0.04em;
+    }
+    .chapter-tag {
+      color: #ffe082; font-size: 0.84rem;
+      font-family: 'Arial', sans-serif; letter-spacing: 0.08em;
+    }
+
+    /* ── Video area ── */
+    .video-wrap {
+      flex: 1 1 0;
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px 24px;
+      position: relative;
+    }
+
+    video {
+      max-width: 100%; max-height: 100%;
+      width: auto; height: auto;
+      border-radius: 10px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.7);
+      background: #000;
+    }
+
+    /* ── Next button (appears after video ends) ── */
+    .next-overlay {
+      position: absolute;
+      bottom: 32px; right: 40px;
+      display: none; flex-direction: column;
+      align-items: flex-end; gap: 10px;
+      animation: fadeUp 0.5s ease forwards;
+    }
+    .next-overlay.visible { display: flex; }
+
+    .next-msg {
+      color: rgba(255,255,255,0.65);
+      font-size: 0.88rem; letter-spacing: 0.05em;
+      text-align: right;
+    }
+
+    .next-btn {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(255,200,60,0.92);
+      border: none; border-radius: 12px;
+      padding: 12px 28px;
+      color: #1a2040; font-size: 1.05rem; font-weight: bold;
+      cursor: pointer; letter-spacing: 0.04em;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .next-btn:hover { transform: scale(1.05); background: #ffe082; }
+    .next-btn .arrow { font-size: 1.2rem; }
+
+    /* Auto-advance bar */
+    .auto-bar {
+      position: absolute;
+      bottom: 0; left: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #ffe082, #ff8c00);
+      width: 0%;
+      display: none;
+    }
+    .auto-bar.running {
+      display: block;
+      animation: autoFill 5s linear forwards;
+    }
+    @keyframes autoFill {
+      from { width: 0%; }
+      to   { width: 100%; }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<div class="header">
+  <div class="activity-title">Reading Passage</div>
+  <div class="chapter-tag">Chapter 5 &nbsp;·&nbsp; Festivals</div>
+</div>
+
+<!-- ── Video ── -->
+<div class="video-wrap">
+  <video id="passageVideo" controls autoplay>
+    <source src="03_reading_passage_new.mp4" type="video/mp4">
+    영상을 재생할 수 없습니다.
+  </video>
+
+  <!-- Next button overlay (after video ends) -->
+  <div class="next-overlay" id="nextOverlay">
+    <div class="next-msg">영상이 끝났어요! 다음 활동으로 이동하세요.</div>
+    <button class="next-btn" id="nextBtn">
+      NEXT
+    </button>
+  </div>
+
+  <!-- Auto-advance progress bar -->
+  <div class="auto-bar" id="autoBar"></div>
+</div>
+
+<script>
+  const video      = document.getElementById('passageVideo');
+  const nextOverlay= document.getElementById('nextOverlay');
+  const autoBar    = document.getElementById('autoBar');
+  const nextBtn    = document.getElementById('nextBtn');
+
+  // When video ends → show next button + auto-advance in 5s
+  video.addEventListener('ended', () => {
+    nextOverlay.classList.add('visible');
+    autoBar.classList.add('running');
+
+    // Auto-navigate after 5 seconds
+    setTimeout(goNext, 5000);
+  });
+
+  // Manual next button
+  nextBtn.addEventListener('click', goNext);
+
+  function goNext() {
+    document.body.style.transition = 'opacity 0.7s ease';
+    document.body.style.opacity    = '0';
+    setTimeout(() => {
+      window.location.href = '04_Passage Study.html';
+    }, 700);
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The End</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    background: #0a0a1a;
+    font-family: 'Georgia', serif;
+  }
+
+  /* ── 배경 이미지 (살짝 흐릿하게) ── */
+  .bg-image {
+    position: absolute; inset: 0;
+    background-image: url('title balloon.jpg');
+    background-size: cover; background-position: center;
+    filter: blur(6px) brightness(0.75) saturate(1.05);
+    transform: scale(1.08); /* 블러 가장자리가 보이지 않도록 살짝 확대 */
+  }
+
+  .overlay {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,0,20,0.15) 0%, rgba(0,0,15,0.55) 100%);
+  }
+
+  /* ── 가운데 문구 ── */
+  .end-wrap {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; gap: 14px;
+    z-index: 5;
+  }
+  .end-title {
+    color: #ffe082;
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    font-family: 'Georgia', serif; font-style: italic; font-weight: bold;
+    text-shadow: 0 4px 24px rgba(0,0,0,0.7), 0 1px 3px rgba(0,0,0,0.9);
+    opacity: 0;
+    animation: fadeUp 1.2s cubic-bezier(0.22,1,0.36,1) 0.3s forwards;
+  }
+  .end-sub {
+    color: rgba(255,255,255,0.85);
+    font-family: 'Arial', sans-serif; font-size: 1.05rem;
+    letter-spacing: 0.05em;
+    opacity: 0;
+    animation: fadeUp 1.2s cubic-bezier(0.22,1,0.36,1) 0.7s forwards;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── 폭죽(불꽃) 애니메이션 ── */
+  .fireworks-stage {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .firework-particle {
+    position: absolute;
+    width: 6px; height: 6px; border-radius: 50%;
+    left: 0; top: 0;
+    opacity: 0;
+    animation: fw-burst 1.15s ease-out forwards;
+    box-shadow: 0 0 6px 1px currentColor;
+  }
+  @keyframes fw-burst {
+    0%   { transform: translate(0,0) scale(1);   opacity: 1; }
+    65%  { opacity: 0.9; }
+    100% { transform: translate(var(--tx), var(--ty)) scale(0.25); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 배경 이미지 -->
+<div class="bg-image"></div>
+<div class="overlay"></div>
+
+<!-- 폭죽 애니메이션 -->
+<div class="fireworks-stage" id="fireworksStage"></div>
+
+<!-- 가운데 문구 -->
+<div class="end-wrap">
+  <div class="end-title">The End</div>
+  <div class="end-sub">You did a great job today! 🎈</div>
+</div>
+
+<script>
+/* ── 폭죽 파티클 생성 ── */
+const FW_COLORS = ['#ffe082', '#ff8a65', '#81d4fa', '#ce93d8', '#fff59d', '#80cbc4'];
+
+function launchFirework(cx, cy) {
+  const stage = document.getElementById('fireworksStage');
+  const count = 16;
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.25 - 0.125);
+    const dist = 55 + Math.random() * 45; // 살짝 은은하게 퍼지는 정도
+    const tx = Math.cos(angle) * dist;
+    const ty = Math.sin(angle) * dist;
+    const color = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+
+    const p = document.createElement('div');
+    p.className = 'firework-particle';
+    p.style.left = cx + 'px';
+    p.style.top = cy + 'px';
+    p.style.color = color;
+    p.style.background = color;
+    p.style.setProperty('--tx', tx + 'px');
+    p.style.setProperty('--ty', ty + 'px');
+    stage.appendChild(p);
+    setTimeout(() => p.remove(), 1250);
+  }
+}
+
+/* ── 폭죽 효과음 (합성음) ── */
+function playFireworksSound() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ac = new AC();
+  const t = ac.currentTime;
+
+  // "펑!" 터지는 크랙 소리 (필터링된 노이즈)
+  const crackDur = 0.22;
+  const bufSize = Math.floor(ac.sampleRate * crackDur);
+  const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) {
+    d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.18));
+  }
+  const crackSrc = ac.createBufferSource();
+  crackSrc.buffer = buf;
+  const crackFilter = ac.createBiquadFilter();
+  crackFilter.type = 'bandpass';
+  crackFilter.frequency.value = 1800;
+  crackFilter.Q.value = 0.7;
+  const crackGain = ac.createGain();
+  crackGain.gain.setValueAtTime(0.55, t);
+  crackGain.gain.exponentialRampToValueAtTime(0.0001, t + crackDur);
+  crackSrc.connect(crackFilter); crackFilter.connect(crackGain); crackGain.connect(ac.destination);
+  crackSrc.start(t); crackSrc.stop(t + crackDur);
+
+  const boom = ac.createOscillator(), boomGain = ac.createGain();
+  boom.type = 'sine';
+  boom.frequency.setValueAtTime(130, t);
+  boom.frequency.exponentialRampToValueAtTime(40, t + 0.35);
+  boomGain.gain.setValueAtTime(0.45, t);
+  boomGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+  boom.connect(boomGain); boomGain.connect(ac.destination);
+  boom.start(t); boom.stop(t + 0.4);
+
+  [1046.5, 1318.5, 1568, 1760, 2093].forEach((freq, i) => {
+    const dt = t + 0.12 + i * 0.07;
+    const osc = ac.createOscillator(), g = ac.createGain();
+    osc.type = 'triangle'; osc.frequency.value = freq;
+    g.gain.setValueAtTime(0, dt);
+    g.gain.linearRampToValueAtTime(0.2, dt + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, dt + 0.3);
+    osc.connect(g); g.connect(ac.destination);
+    osc.start(dt); osc.stop(dt + 0.3);
+  });
+}
+
+/* ── End.mp3 재생 ── */
+function playEndAudio() {
+  const aud = new Audio('End.mp3');
+  aud.play().catch(()=>{});
+}
+
+/* ── 여자 영어 음성: "You did a good job!" → 끝나면 End.mp3 재생 ── */
+function speakGoodJob() {
+  if (!window.speechSynthesis) {
+    playEndAudio();
+    return;
+  }
+
+  const pickFemaleVoice = () => {
+    const voices = speechSynthesis.getVoices();
+    const nameHints = /female|zira|samantha|susan|victoria|karen|moira|tessa|fiona|serena|allison|ava|sarah|hazel|salli|joanna|kendra|kimberly|amy|emma|olivia/i;
+    return voices.find(v => /en/i.test(v.lang) && nameHints.test(v.name))
+        || voices.find(v => /en/i.test(v.lang) && /female/i.test(v.name))
+        || voices.find(v => /en-US|en-GB/i.test(v.lang))
+        || voices[0];
+  };
+
+  const doSpeak = () => {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance('You did a good job!');
+    u.lang = 'en-US';
+    u.rate = 0.95;
+    u.pitch = 1.05;
+    const voice = pickFemaleVoice();
+    if (voice) u.voice = voice;
+
+    let triggered = false;
+    const triggerEnd = () => { if (!triggered) { triggered = true; playEndAudio(); } };
+    u.onend = triggerEnd;
+    u.onerror = triggerEnd;
+    speechSynthesis.speak(u);
+    setTimeout(triggerEnd, 5000); // 음성 이벤트가 발생하지 않을 경우를 대비한 안전장치
+  };
+
+  if (speechSynthesis.getVoices().length) {
+    doSpeak();
+  } else {
+    speechSynthesis.addEventListener('voiceschanged', doSpeak, { once: true });
+  }
+}
+
+/* ── 페이지 진입 시 연출 ── */
+window.addEventListener('load', () => {
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight * 0.42;
+
+  setTimeout(() => {
+    launchFirework(cx - 60, cy - 20);
+    playFireworksSound();
+  }, 300);
+
+  setTimeout(() => {
+    launchFirework(cx + 70, cy + 30);
+    playFireworksSound();
+  }, 850);
+
+  // "You did a good job!" 음성이 끝나면 End.mp3가 재생된다
+  setTimeout(speakGoodJob, 500);
+});
+</script>
+
+</body>
+</html>
