@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Reading App 검수용 코너 이동 화면">
+  <title>Reading App · 검수용</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; font-family: Arial, sans-serif; background: #10162b; }
+    body { display: grid; grid-template-rows: 58px 1fr; }
+    .review-bar { display: grid; grid-template-columns: auto minmax(180px, 520px) auto auto; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; color: #fff; background: #151d38; box-shadow: 0 2px 12px #0006; z-index: 10; }
+    .badge { padding: 7px 10px; border-radius: 8px; color: #1f1600; background: #ffd54f; font-size: 13px; font-weight: 800; white-space: nowrap; }
+    select, button { min-height: 38px; border: 1px solid #ffffff30; border-radius: 9px; color: #fff; background: #242e50; font: inherit; }
+    select { width: 100%; padding: 0 12px; cursor: pointer; }
+    button { min-width: 76px; padding: 0 13px; font-weight: 700; cursor: pointer; }
+    button:hover:not(:disabled) { background: #35436f; }
+    button:disabled { cursor: not-allowed; opacity: .35; }
+    iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+    @media (max-width: 650px) {
+      body { grid-template-rows: 98px 1fr; }
+      .review-bar { grid-template-columns: 1fr 1fr 1fr; gap: 6px; padding: 7px; }
+      .badge { text-align: center; }
+      select { grid-column: 1 / -1; grid-row: 2; }
+      button { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="review-bar" aria-label="검수용 코너 이동">
+    <span class="badge">검수용</span>
+    <select id="cornerSelect" aria-label="확인할 코너 선택"></select>
+    <button id="prevBtn" type="button">← 이전</button>
+    <button id="nextBtn" type="button">다음 →</button>
+  </nav>
+  <iframe id="lesson" title="리딩 앱 검수 화면" allow="microphone; autoplay"></iframe>
+
+  <script>
+    const corners = [
+      ['01_Title.html', '01 · Title'],
+      ['02_Getting Ready to Read.html', '02 · Getting Ready to Read'],
+      ['03_Video.html', '03 · Video'],
+      ['04_Passage Study.html', '04 · Passage Study'],
+      ['05_My Reading Voice.html', '05 · My Reading Voice'],
+      ['06_Reading Comprehension.html', '06 · Reading Comprehension'],
+      ['07_Vocabulary Check.html', '07 · Vocabulary Check'],
+      ['08_Language Focus.html', '08 · Language Focus'],
+      ['09_Story Map.html', '09 · Story Map'],
+      ['10_Summary.html', '10 · Summary'],
+      ['11_End.html', '11 · End']
+    ];
+
+    const frame = document.getElementById('lesson');
+    const select = document.getElementById('cornerSelect');
+    const prev = document.getElementById('prevBtn');
+    const next = document.getElementById('nextBtn');
+
+    corners.forEach(([file, label], index) => {
+      const option = document.createElement('option');
+      option.value = String(index);
+      option.textContent = label;
+      select.append(option);
+    });
+
+    function currentIndex() { return Number(select.value); }
+
+    function openCorner(index) {
+      const safeIndex = Math.max(0, Math.min(corners.length - 1, index));
+      select.value = String(safeIndex);
+      frame.src = corners[safeIndex][0];
+      prev.disabled = safeIndex === 0;
+      next.disabled = safeIndex === corners.length - 1;
+      history.replaceState(null, '', `?corner=${safeIndex + 1}`);
+    }
+
+    select.addEventListener('change', () => openCorner(currentIndex()));
+    prev.addEventListener('click', () => openCorner(currentIndex() - 1));
+    next.addEventListener('click', () => openCorner(currentIndex() + 1));
+
+    frame.addEventListener('load', () => {
+      try {
+        const file = decodeURIComponent(new URL(frame.contentWindow.location.href).pathname.split('/').pop());
+        const index = corners.findIndex(([name]) => name === file);
+        if (index >= 0 && index !== currentIndex()) {
+          select.value = String(index);
+          prev.disabled = index === 0;
+          next.disabled = index === corners.length - 1;
+          history.replaceState(null, '', `?corner=${index + 1}`);
+        }
+      } catch (_) {}
+    });
+
+    const requested = Number(new URLSearchParams(location.search).get('corner'));
+    openCorner(Number.isInteger(requested) && requested > 0 ? requested - 1 : 0);
+  </script>
+</body>
+</html>
